@@ -218,14 +218,34 @@ class AuthServices {
             const decodedToken = await admin.auth().verifyIdToken(token)
 
             const {
-                email,
+                email: tokenEmail,
                 name,
                 picture,
                 firebase: { sign_in_provider },
             } = decodedToken
 
-            if (!email || !name || !picture) {
-                throw new UnauthorizedError({ message: 'Token không hợp lệ' })
+            let email = tokenEmail
+
+            if (sign_in_provider === 'github.com' && !email) {
+                const firebaseUser = await admin.auth().getUser(decodedToken.uid)
+
+                email = firebaseUser.providerData[0].email
+            }
+
+            if (!email) {
+                throw new UnprocessableEntityError({ message: 'Không thể lấy email từ firebase' })
+            }
+
+            let hasUser = await User.scope('withEmail').findOne({
+                where: {
+                    email,
+                },
+            })
+
+            if (hasUser && hasUser.sign_in_provider !== sign_in_provider) {
+                throw new ConflictError({
+                    message: `Tài khoản này đã được sử dụng với provider ${hasUser.sign_in_provider}`,
+                })
             }
 
             const splitName = name.split(' ')
@@ -234,12 +254,6 @@ class AuthServices {
             const lastName = splitName.slice(splitName.length - 1).join(' ')
 
             const emailPrefix = email.split('@')[0]
-
-            let hasUser = await User.scope('withEmail').findOne({
-                where: {
-                    email,
-                },
-            })
 
             if (!hasUser) {
                 const lastNickname = await this.getLastNickname(emailPrefix)

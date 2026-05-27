@@ -17,7 +17,7 @@ RefreshToken.init(
             type: DataTypes.UUID,
             primaryKey: true,
             allowNull: false,
-            defaultValue: uuidV7(),
+            defaultValue: () => uuidV7(),
         },
         user_id: {
             type: DataTypes.UUID,

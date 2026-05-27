@@ -11,7 +11,7 @@ class User extends Model<InferAttributes<User>, InferCreationAttributes<User>> {
     declare nickname: string
     declare email?: string
     declare password?: string
-    declare avatar_path: string
+    declare avatar_path: string | null
     declare avatar_url: CreationOptional<string>
     declare role: 'admin' | 'user'
     declare is_active: boolean
@@ -30,7 +30,7 @@ User.init(
             type: DataTypes.UUID,
             primaryKey: true,
             allowNull: false,
-            defaultValue: uuidV7(),
+            defaultValue: () => uuidV7(),
         },
         first_name: {
             type: DataTypes.STRING,
