@@ -90,6 +90,7 @@ class AuthServices {
                     avatar: '',
                     is_active: false,
                     nickname,
+                    sign_in_provider: 'email',
                 },
             })
 
@@ -216,7 +217,12 @@ class AuthServices {
         try {
             const decodedToken = await admin.auth().verifyIdToken(token)
 
-            const { email, name, picture } = decodedToken
+            const {
+                email,
+                name,
+                picture,
+                firebase: { sign_in_provider },
+            } = decodedToken
 
             if (!email || !name || !picture) {
                 throw new UnauthorizedError({ message: 'Token không hợp lệ' })
@@ -246,11 +252,11 @@ class AuthServices {
                     last_name: lastName,
                     full_name: name,
                     nickname,
-                    uuid: uuidv4(),
                     avatar_path: picture,
-                    role: 'student',
+                    role: 'user',
                     is_active: true,
                     is_blocked: false,
+                    sign_in_provider: sign_in_provider as 'google.com' | 'github.com',
                 })
             }
 
@@ -265,12 +271,8 @@ class AuthServices {
 
                 await this.sendVerifyCode({ email: hasUser.get('email')!, type: 'activate_account' })
 
-                delete hasUser.email
-
                 return { user: hasUser, auth_challenge_id, token: accessToken, refreshToken }
             }
-
-            delete hasUser.email
 
             return { token: accessToken, refreshToken, user: hasUser }
         } catch (error: any) {

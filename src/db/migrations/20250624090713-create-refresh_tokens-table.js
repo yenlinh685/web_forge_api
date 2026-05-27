@@ -11,9 +11,8 @@ module.exports = {
          */
         await queryInterface.createTable('refresh_tokens', {
             id: {
-                type: Sequelize.INTEGER,
+                type: Sequelize.UUID,
                 primaryKey: true,
-                autoIncrement: true,
             },
             user_id: {
                 type: Sequelize.UUID,

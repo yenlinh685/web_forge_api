@@ -26,10 +26,11 @@ module.exports = {
                 allowNull: false,
                 defaultValue: '',
             },
-            academic_degree: {
+            nickname: {
                 type: Sequelize.STRING,
-                allowNull: true,
-                defaultValue: null,
+                allowNull: false,
+                defaultValue: '',
+                unique: true,
             },
             email: {
                 type: Sequelize.STRING,
@@ -85,8 +86,8 @@ module.exports = {
                 allowNull: true,
                 defaultValue: null,
             },
-            login_type: {
-                type: Sequelize.ENUM('email', 'google', 'github'),
+            sign_in_provider: {
+                type: Sequelize.ENUM('email', 'google.com', 'github.com'),
                 allowNull: false,
             },
             created_at: {

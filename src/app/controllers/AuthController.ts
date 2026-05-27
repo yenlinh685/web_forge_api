@@ -34,7 +34,7 @@ class AuthController {
         req: Request
     }) {
         await RefreshToken.create({
-            user_id: user.id as number,
+            user_id: user.id,
             refresh_token: refreshToken,
         })
 

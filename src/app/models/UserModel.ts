@@ -9,14 +9,17 @@ class User extends Model<InferAttributes<User>, InferCreationAttributes<User>> {
     declare last_name: string
     declare full_name?: string
     declare nickname: string
-    declare uuid: string
     declare email?: string
     declare password?: string
     declare avatar_path: string
     declare avatar_url: CreationOptional<string>
-    declare role: 'admin' | 'student'
+    declare role: 'admin' | 'user'
     declare is_active: boolean
     declare is_blocked: boolean
+    declare blocked_at: CreationOptional<Date>
+    declare blocked_by: CreationOptional<string>
+    declare blocked_reason: CreationOptional<string>
+    declare sign_in_provider: 'email' | 'google.com' | 'github.com'
     declare created_at?: Date
     declare updated_at?: Date
 }
@@ -52,10 +55,6 @@ User.init(
             allowNull: false,
             unique: true,
         },
-        uuid: {
-            type: DataTypes.STRING,
-            allowNull: false,
-        },
         email: {
             type: DataTypes.STRING,
             allowNull: false,
@@ -73,27 +72,27 @@ User.init(
             type: DataTypes.VIRTUAL,
             allowNull: true,
             get() {
-                // check if avatar_path is url -> return avatar_path
-                // otherwise -> return upload/avatar/filename
+                if (!this.avatar_path) return null
 
-                const urlRegex = /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([/\w .-]*)*\/?$/
+                const isUrl = /^(https?:)?\/\//.test(this.avatar_path)
 
-                if (urlRegex.test(this.avatar_path)) {
+                if (isUrl) {
                     return this.avatar_path
                 } else {
                     return `${process.env.ACCESS_FILE_URL}/${this.avatar_path}`
                 }
             },
         },
+
         password: {
             type: DataTypes.TEXT,
             allowNull: false,
             defaultValue: '',
         },
         role: {
-            type: DataTypes.ENUM('teacher', 'student'),
+            type: DataTypes.ENUM('admin', 'user'),
             allowNull: false,
-            defaultValue: 'student',
+            defaultValue: 'user',
         },
         is_active: {
             type: DataTypes.BOOLEAN,
@@ -104,6 +103,31 @@ User.init(
             type: DataTypes.BOOLEAN,
             allowNull: false,
             defaultValue: false,
+        },
+        blocked_at: {
+            type: DataTypes.DATE,
+            allowNull: true,
+            defaultValue: null,
+        },
+        blocked_by: {
+            type: DataTypes.UUID,
+            allowNull: true,
+            defaultValue: null,
+            references: {
+                model: 'users',
+                key: 'id',
+            },
+            onDelete: 'SET NULL',
+            onUpdate: 'CASCADE',
+        },
+        blocked_reason: {
+            type: DataTypes.TEXT,
+            allowNull: true,
+            defaultValue: null,
+        },
+        sign_in_provider: {
+            type: DataTypes.ENUM('email', 'google.com', 'github.com'),
+            allowNull: false,
         },
     },
     {
@@ -128,5 +152,16 @@ User.init(
         },
     },
 )
+
+User.prototype.toJSON = function () {
+    const data = this.get({ plain: true })
+
+    if (data.avatar_path) {
+        // @ts-expect-error - avatar_path is not in the model
+        delete data.avatar_path
+    }
+
+    return data
+}
 
 export default User

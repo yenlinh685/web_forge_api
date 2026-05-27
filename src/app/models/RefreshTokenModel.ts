@@ -5,7 +5,7 @@ import { sequelize } from '../../config/database'
 
 class RefreshToken extends Model<InferAttributes<RefreshToken>, InferCreationAttributes<RefreshToken>> {
     declare id: CreationOptional<string>
-    declare user_id: number
+    declare user_id: string
     declare refresh_token: string
     declare created_at?: Date
     declare updated_at?: Date
