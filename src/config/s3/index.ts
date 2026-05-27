@@ -10,19 +10,27 @@ const s3 = new S3Client({
     forcePathStyle: true,
 })
 
-export async function ensureBucketExists(): Promise<void> {
-    const bucketName = process.env.S3_BUCKET_NAME || 'h-nine-n'
+export const initializeBucket = async () => {
+    const BUCKET_NAME = process.env.S3_BUCKET_NAME || 'h-nine-n'
 
     try {
-        await s3.send(new HeadBucketCommand({ Bucket: bucketName }))
-        console.log('\x1b[36m%s\x1b[0m', `>>>>>>>> Bucket "${bucketName}" already exists <<<<<<<<<<<<<`)
-    } catch (error: any) {
-        if (error?.$metadata?.httpStatusCode === 404 || error?.name === 'NotFound') {
-            await s3.send(new CreateBucketCommand({ Bucket: bucketName }))
-            console.log('\x1b[36m%s\x1b[0m', `>>>>>>>> Bucket "${bucketName}" was created successfully <<<<<<<<<<<<<`)
-        } else {
-            throw error
-        }
+        await s3.send(
+            new HeadBucketCommand({
+                Bucket: BUCKET_NAME,
+            }),
+        )
+
+        console.log('\x1b[36m%s\x1b[0m', `==>>>>>Bucket ${BUCKET_NAME} already exists!!!`)
+    } catch (_) {
+        console.log('\x1b[33m%s\x1b[0m', `==>>>>>Creating bucket ${BUCKET_NAME}!!!`)
+
+        await s3.send(
+            new CreateBucketCommand({
+                Bucket: BUCKET_NAME,
+            }),
+        )
+
+        console.log('\x1b[36m%s\x1b[0m', `==>>>>>Bucket ${BUCKET_NAME} created successfully!!!`)
     }
 }
 

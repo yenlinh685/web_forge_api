@@ -1,5 +1,5 @@
 import { CreationOptional, DataTypes, InferAttributes, InferCreationAttributes, Model } from 'sequelize'
-import { v7 as uuidV7 } from 'uuid'
+import { v7 as uuidv7 } from 'uuid'
 
 import { sequelize } from '../../config/database'
 
@@ -17,7 +17,7 @@ RefreshToken.init(
             type: DataTypes.UUID,
             primaryKey: true,
             allowNull: false,
-            defaultValue: () => uuidV7(),
+            defaultValue: uuidv7,
         },
         user_id: {
             type: DataTypes.UUID,

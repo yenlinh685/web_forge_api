@@ -1,5 +1,5 @@
 import { CreationOptional, DataTypes, InferAttributes, InferCreationAttributes, Model } from 'sequelize'
-import { v7 as uuidV7 } from 'uuid'
+import { v7 as uuidv7 } from 'uuid'
 
 import { sequelize } from '../../config/database'
 
@@ -30,7 +30,7 @@ User.init(
             type: DataTypes.UUID,
             primaryKey: true,
             allowNull: false,
-            defaultValue: () => uuidV7(),
+            defaultValue: uuidv7,
         },
         first_name: {
             type: DataTypes.STRING,
@@ -157,8 +157,13 @@ User.prototype.toJSON = function () {
     const data = this.get({ plain: true })
 
     if (data.avatar_path) {
-        // @ts-expect-error - avatar_path is not in the model
+        // @ts-expect-error - avatar_path not response to client
         delete data.avatar_path
+    }
+
+    if (data.sign_in_provider) {
+        // @ts-expect-error - sign_in_provider not response to client
+        delete data.sign_in_provider
     }
 
     return data

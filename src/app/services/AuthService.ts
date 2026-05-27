@@ -5,13 +5,7 @@ import moment from 'moment-timezone'
 import { QueryTypes } from 'sequelize'
 import { v4 as uuidv4 } from 'uuid'
 
-import {
-    AppError,
-    ConflictError,
-    InternalServerError,
-    UnauthorizedError,
-    UnprocessableEntityError,
-} from '../errors/errors'
+import { AppError, BadRequestError, ConflictError, InternalServerError, UnauthorizedError } from '../errors/errors'
 import { RefreshToken, User } from '../models'
 import { addMailJob } from '../queue/mail'
 import createToken from '../utils/createToken'
@@ -233,7 +227,7 @@ class AuthServices {
             }
 
             if (!email) {
-                throw new UnprocessableEntityError({ message: 'Không thể lấy email từ firebase' })
+                throw new BadRequestError({ message: 'Không thể lấy email từ firebase' })
             }
 
             let hasUser = await User.scope('withEmail').findOne({
@@ -311,7 +305,7 @@ class AuthServices {
                     throw new UnauthorizedError({ message: 'Refresh token đã hết hạn' })
                 }
 
-                throw new UnprocessableEntityError({ message: error.message })
+                throw new BadRequestError({ message: error.message })
             }
 
             if (!decoded) {
