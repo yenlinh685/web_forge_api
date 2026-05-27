@@ -1,9 +1,10 @@
-import { DataTypes, InferAttributes, InferCreationAttributes, Model } from 'sequelize'
+import { CreationOptional, DataTypes, InferAttributes, InferCreationAttributes, Model } from 'sequelize'
+import { v7 as uuidV7 } from 'uuid'
 
 import { sequelize } from '../../config/database'
 
 class RefreshToken extends Model<InferAttributes<RefreshToken>, InferCreationAttributes<RefreshToken>> {
-    declare id?: number
+    declare id: CreationOptional<string>
     declare user_id: number
     declare refresh_token: string
     declare created_at?: Date
@@ -13,14 +14,20 @@ class RefreshToken extends Model<InferAttributes<RefreshToken>, InferCreationAtt
 RefreshToken.init(
     {
         id: {
-            type: DataTypes.INTEGER,
+            type: DataTypes.UUID,
             primaryKey: true,
-            autoIncrement: true,
             allowNull: false,
+            defaultValue: uuidV7(),
         },
         user_id: {
-            type: DataTypes.INTEGER,
+            type: DataTypes.UUID,
             allowNull: false,
+            references: {
+                model: 'users',
+                key: 'id',
+            },
+            onDelete: 'CASCADE',
+            onUpdate: 'CASCADE',
         },
         refresh_token: {
             type: DataTypes.STRING(512),

@@ -8,7 +8,7 @@ const expiredRefreshToken = Number(process.env.EXPIRED_REFRESH_TOKEN)
 
 interface ICreateToken {
     payload: {
-        sub: number
+        sub: string
     }
     expToken?: number
     expRefresh?: number

@@ -1,11 +1,5 @@
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const dotenv = require('dotenv')
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const path = require('path')
-
-// Load đúng file .env theo NODE_ENV
-const envFile = `.env.${process.env.NODE_ENV || 'development'}`
-dotenv.config({ path: path.resolve(process.cwd(), envFile) })
+require('../../config/env/index.ts')
 
 module.exports = {
     development: {

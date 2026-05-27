@@ -21,7 +21,7 @@ import { redisClient } from '~/config/redis'
 import { RedisKey } from '~/enum/redis'
 
 class AuthServices {
-    generateToken(payload: { sub: number }) {
+    generateToken(payload: { sub: string }) {
         try {
             const token = createToken({ payload }).token
             const refreshToken = createToken({ payload }).refreshToken
@@ -140,7 +140,7 @@ class AuthServices {
             }
 
             const payload = {
-                sub: user.dataValues.id as number,
+                sub: user.dataValues.id,
             }
 
             const { token, refreshToken } = this.generateToken(payload)
@@ -247,7 +247,7 @@ class AuthServices {
                     full_name: name,
                     nickname,
                     uuid: uuidv4(),
-                    avatar: picture,
+                    avatar_path: picture,
                     role: 'student',
                     is_active: true,
                     is_blocked: false,
@@ -255,7 +255,7 @@ class AuthServices {
             }
 
             const { token: accessToken, refreshToken } = this.generateToken({
-                sub: hasUser.id as number,
+                sub: hasUser.id,
             })
 
             if (!hasUser.is_active) {
@@ -311,7 +311,7 @@ class AuthServices {
                 throw new UnauthorizedError({ message: 'Token không hợp lệ hoặc đã hết hạn' })
             }
 
-            const payload = { sub: Number(decoded.sub) }
+            const payload = { sub: decoded.sub as string }
 
             if (!decoded.exp) {
                 throw new UnauthorizedError({ message: 'Token không hợp lệ hoặc đã hết hạn' })
@@ -435,7 +435,7 @@ class AuthServices {
             await redisClient.del(`${RedisKey.ACTIVATE_ACCOUNT}${email}`)
             await redisClient.del(`${RedisKey.AUTH_CHALLENGE_ID}${email}`)
 
-            const { token, refreshToken } = this.generateToken({ sub: user.id as number })
+            const { token, refreshToken } = this.generateToken({ sub: user.id })
 
             return { token, refreshToken }
         } catch (error: any) {

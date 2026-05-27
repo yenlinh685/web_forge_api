@@ -12,9 +12,8 @@ module.exports = {
 
         await queryInterface.createTable('users', {
             id: {
-                type: Sequelize.INTEGER,
+                type: Sequelize.UUID,
                 primaryKey: true,
-                autoIncrement: true,
                 allowNull: false,
             },
             first_name: {
@@ -32,10 +31,6 @@ module.exports = {
                 allowNull: true,
                 defaultValue: null,
             },
-            uuid: {
-                type: Sequelize.STRING,
-                allowNull: false,
-            },
             email: {
                 type: Sequelize.STRING,
                 allowNull: false,
@@ -44,10 +39,10 @@ module.exports = {
                     isEmail: true,
                 },
             },
-            avatar: {
+            avatar_path: {
                 type: Sequelize.STRING,
-                allowNull: false,
-                defaultValue: '',
+                allowNull: true,
+                defaultValue: null,
             },
             password: {
                 type: Sequelize.TEXT,
@@ -55,9 +50,9 @@ module.exports = {
                 defaultValue: '',
             },
             role: {
-                type: Sequelize.ENUM('teacher', 'student'),
+                type: Sequelize.ENUM('admin', 'user'),
                 allowNull: false,
-                defaultValue: 'student',
+                defaultValue: 'user',
             },
             is_active: {
                 type: Sequelize.BOOLEAN,
@@ -68,6 +63,31 @@ module.exports = {
                 type: Sequelize.BOOLEAN,
                 allowNull: false,
                 defaultValue: false,
+            },
+            blocked_at: {
+                type: Sequelize.DATE,
+                allowNull: true,
+                defaultValue: null,
+            },
+            blocked_by: {
+                type: Sequelize.UUID,
+                allowNull: true,
+                defaultValue: null,
+                references: {
+                    model: 'users',
+                    key: 'id',
+                },
+                onDelete: 'SET NULL',
+                onUpdate: 'CASCADE',
+            },
+            blocked_reason: {
+                type: Sequelize.TEXT,
+                allowNull: true,
+                defaultValue: null,
+            },
+            login_type: {
+                type: Sequelize.ENUM('email', 'google', 'github'),
+                allowNull: false,
             },
             created_at: {
                 type: Sequelize.DATE,
