@@ -3,10 +3,14 @@ import { z } from 'zod'
 import { emailSchema } from './commonSchema'
 import { TypedRequest } from '~/types/request'
 
-const passwordSchema = z.string().min(6)
+const passwordSchema = z.string().min(6, 'Mật khẩu phải chứa ít nhất 6 ký tự')
 
 export const registerSchema = z.object({
     body: z.object({
+        full_name: z
+            .string()
+            .trim()
+            .refine((v) => v.length >= 2, 'Tên đầy đủ phải chứa ít nhất 2 ký tự'),
         email: emailSchema,
         password: passwordSchema,
     }),

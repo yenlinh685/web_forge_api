@@ -3,6 +3,7 @@ import cors from 'cors'
 import express from 'express'
 import admin from 'firebase-admin'
 import http from 'http'
+import morgan from 'morgan'
 
 import './config/env'
 import setupGlobalErrorHandling from './app/errors/globalError'
@@ -65,6 +66,10 @@ app.use(
 
 app.use(express.json())
 app.use(cookieParser())
+
+if (process.env.NODE_ENV === 'development') {
+    app.use(morgan('dev'))
+}
 
 // make express trust the proxy of the load balancer (nginx)
 // so that we can get the correct protocol and host from the request

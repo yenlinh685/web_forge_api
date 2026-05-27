@@ -61,11 +61,16 @@ class AuthServices {
         }
     }
 
-    register = async ({ email, password }: { email: string; password: string }) => {
+    register = async ({ full_name, email, password }: { email: string; password: string; full_name: string }) => {
         try {
             const passwordHashed = await hashValue(password)
 
             const emailName = email.split('@')[0]
+
+            const splitName = full_name.trim().split(' ')
+
+            const firstName = splitName.length === 1 ? '' : splitName.slice(0, splitName.length - 1).join(' ')
+            const lastName = splitName.slice(splitName.length - 1).join(' ')
 
             const lastNickname = await this.getLastNickname(emailName)
 
@@ -79,8 +84,8 @@ class AuthServices {
                     email,
                     uuid: uuidv4(),
                     password: passwordHashed,
-                    first_name: '',
-                    last_name: emailName,
+                    first_name: firstName,
+                    last_name: lastName,
                     avatar: '',
                     is_active: false,
                     nickname,
@@ -97,9 +102,9 @@ class AuthServices {
                 } else {
                     throw new ConflictError({ message: 'Tài khoản đã tồn tại' })
                 }
+            } else {
+                await this.sendVerifyCode({ email, type: 'activate_account' })
             }
-
-            await this.sendVerifyCode({ email, type: 'activate_account' })
 
             const auth_challenge_id = await this.createAuthChallengeId({ payload: { email: user.get('email')! } })
 

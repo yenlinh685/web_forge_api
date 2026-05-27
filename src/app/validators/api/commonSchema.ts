@@ -2,18 +2,22 @@ import { z } from 'zod'
 
 import { TypedRequest } from '~/types/request'
 
-export const emailSchema = z.string().trim().pipe(z.email())
+export const emailSchema = z.email('Email không hợp lệ')
 
 export const paginationSchema = z.object({
     query: z.object({
-        page: z.coerce.number().min(1).transform(String),
-        per_page: z.coerce.number().min(1).transform(String),
+        page: z.coerce.number({ error: 'Page không hợp lệ' }).min(1).transform(String),
+        per_page: z.coerce.number({ error: 'Per page không hợp lệ' }).min(1).transform(String),
     }),
 })
 
 export const idSchema = z.object({
     params: z.object({
-        id: z.coerce.number().int().positive().transform(String),
+        id: z.coerce
+            .number({ error: 'Id không hợp lệ' })
+            .int({ error: 'Id phải là số nguyên' })
+            .positive({ error: 'Id phải là số dương' })
+            .transform(String),
     }),
 })
 
