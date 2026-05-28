@@ -8,7 +8,7 @@ const passwordSchema = z.string().min(6, 'Mật khẩu phải chứa ít nhất 
 export const registerSchema = z.object({
     body: z.object({
         full_name: z
-            .string()
+            .string({ error: 'Vui lòng nhập đầy đủ họ và tên' })
             .trim()
             .refine((v) => v.length >= 2, 'Tên đầy đủ phải chứa ít nhất 2 ký tự'),
         email: emailSchema,
@@ -16,7 +16,12 @@ export const registerSchema = z.object({
     }),
 })
 
-export const loginSchema = registerSchema.extend({})
+export const loginSchema = z.object({
+    body: z.object({
+        email: emailSchema,
+        password: passwordSchema,
+    }),
+})
 
 export const loginWithTokenSchema = z.object({
     body: z.object({
