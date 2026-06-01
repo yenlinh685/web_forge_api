@@ -361,21 +361,7 @@ class AuthServices {
 
     sendVerifyCode = async ({ email, type }: { email: string; type: 'activate_account' | 'reset_password' }) => {
         try {
-            // 6 number
-            const resetCode = Math.floor(100000 + Math.random() * 900000)
-
-            const hasCode = await redisClient.get(`${type}_${email}`)
-
-            if (hasCode) {
-                await redisClient.del(`${type}_${email}`)
-            }
-
-            const codeTtl = Number(process.env.VERIFY_AUTH_TTL)
-
-            await Promise.all([
-                redisClient.set(`${type}_${email}`, resetCode, { EX: codeTtl }),
-                addMailJob({ email, code: Number(resetCode), type }),
-            ])
+            await addMailJob({ email, type })
         } catch (error: any) {
             if (error instanceof AppError) {
                 throw error

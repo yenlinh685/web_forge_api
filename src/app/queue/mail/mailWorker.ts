@@ -1,13 +1,14 @@
 import { Job, Worker } from 'bullmq'
+import { randomBytes } from 'crypto'
 
-import sendResetPassCode from '~/app/helper/mail/sendResetPassCode'
+import sendResetPassCode from '~/app/helper/mail/sendResetPassTutorial'
 import sendVerificationCode from '~/app/helper/mail/sendVerificationCode'
-import { connection } from '~/config/redis'
+import { connection, redisClient } from '~/config/redis'
 import { QueueEnum } from '~/enum/queue'
 
 interface MailData {
     email: string
-    code: number
+    type: 'activate_account' | 'reset_password'
 }
 
 const mailWorker = new Worker(
@@ -16,24 +17,39 @@ const mailWorker = new Worker(
         try {
             switch (job.name) {
                 case QueueEnum.SEND_RESET_PASSWORD_CODE: {
-                    const { email, code } = job.data
+                    const { email } = job.data
                     console.log(
                         `\x1b[33m [Mail Worker] Processing job ${job.id}: sending reset password code to ${email} \x1b[0m`,
                     )
 
-                    await sendResetPassCode({ email, code })
+                    const token = Buffer.from(randomBytes(56)).toString('hex')
+
+                    await sendResetPassCode({ email, token })
 
                     console.log(`\x1b[33m [Mail Worker] Job ${job.id} sent reset password code to ${email} \x1b[0m`)
                     return { success: true }
                 }
                 case QueueEnum.SEND_VERIFICATION_CODE: {
-                    const { email, code } = job.data
+                    const { email, type } = job.data
+
+                    // 6 number
+                    const resetCode = Math.floor(100000 + Math.random() * 900000)
+
+                    const hasCode = await redisClient.get(`${type}_${email}`)
+
+                    if (hasCode) {
+                        await redisClient.del(`${type}_${email}`)
+                    }
+
+                    const codeTtl = Number(process.env.VERIFY_AUTH_TTL)
+
+                    await redisClient.set(`${type}_${email}`, resetCode, { EX: codeTtl })
 
                     console.log(
                         `\x1b[33m [Mail Worker] Processing job ${job.id}: sending verification code to ${email} \x1b[0m`,
                     )
 
-                    await sendVerificationCode({ email, code })
+                    await sendVerificationCode({ email, code: resetCode })
 
                     console.log(`\x1b[33m [Mail Worker] Job ${job.id} sent verification code to ${email} \x1b[0m`)
 

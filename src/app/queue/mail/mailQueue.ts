@@ -18,7 +18,6 @@ const mailQueue = new Queue(QueueEnum.MAIL, {
 
 interface MailData {
     email: string
-    code: number
     type: 'activate_account' | 'reset_password'
 }
 
