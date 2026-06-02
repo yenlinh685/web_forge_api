@@ -14,7 +14,6 @@ import './app/queue'
 import * as database from './config/database/index'
 import serviceAccount from './config/firebase/serviceAccount'
 import { redisClient } from './config/redis'
-import { initializeBucket } from './config/s3'
 import route from './routes/index'
 const app = express()
 const server = http.createServer(app)
@@ -53,10 +52,10 @@ database.connect()
     await redisClient.connect()
 })()
 
-// connect to s3
-;(async () => {
-    await initializeBucket()
-})()
+// create s3 bucket (We are using R2, so we don't create buckets automatically.)
+// ;(async () => {
+//     await initializeBucket()
+// })()
 
 app.use(
     express.urlencoded({

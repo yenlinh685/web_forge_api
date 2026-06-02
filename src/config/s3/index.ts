@@ -1,13 +1,12 @@
 import { CreateBucketCommand, HeadBucketCommand, S3Client } from '@aws-sdk/client-s3'
 
 const s3 = new S3Client({
-    endpoint: process.env.S3_ENDPOINT || 'http://localhost:9000',
-    region: process.env.S3_REGION || 'us-east-1',
+    endpoint: process.env.S3_ENDPOINT,
+    region: 'auto', // Required by AWS SDK, not used by R2
     credentials: {
         accessKeyId: process.env.S3_ACCESS_KEY_ID || 's3_access_key',
         secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || 's3_secret_access_key',
     },
-    forcePathStyle: true,
 })
 
 export const initializeBucket = async () => {

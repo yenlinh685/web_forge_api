@@ -79,7 +79,7 @@ User.init(
                 if (isUrl) {
                     return this.avatar_path
                 } else {
-                    return `${process.env.ACCESS_FILE_URL}/${this.avatar_path}`
+                    return `${process.env.R2_PUBLIC_URL}/${this.avatar_path}`
                 }
             },
         },
