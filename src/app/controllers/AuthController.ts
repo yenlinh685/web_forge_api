@@ -206,9 +206,9 @@ class AuthController {
     // [POST] /auth/reset-password
     resetPassword = async (req: ResetPassRequest, res: Response, next: NextFunction) => {
         try {
-            const { email, code, password } = req.body
+            const { email, token, password } = req.body
 
-            await AuthService.resetPassword({ email, code, password })
+            await AuthService.resetPassword({ email, token, password })
 
             res.json({ message: 'Password reset successfully' })
         } catch (error) {

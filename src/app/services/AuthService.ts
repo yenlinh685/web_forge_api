@@ -395,9 +395,11 @@ class AuthServices {
         }
     }
 
-    resetPassword = async ({ email, code, password }: { email: string; code: string; password: string }) => {
+    resetPassword = async ({ email, token, password }: { email: string; token: string; password: string }) => {
         try {
-            await this.verifyCode({ email, type: 'reset_password', code })
+            // validate token
+
+            await this.verifyForgotPasswordToken({ email, token })
 
             // Update password
             const passwordHashed = await hashValue(password)

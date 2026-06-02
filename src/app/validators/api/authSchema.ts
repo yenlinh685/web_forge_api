@@ -40,8 +40,8 @@ export const sendResetPassCodeSchema = sendVerifyCodeSchema.extend({})
 export const resetPassSchema = z.object({
     body: z.object({
         email: emailSchema,
-        code: z.string().trim().length(6),
         password: passwordSchema,
+        token: z.string({ error: 'Token is required' }).trim(),
     }),
 })
 

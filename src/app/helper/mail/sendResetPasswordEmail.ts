@@ -13,7 +13,7 @@ const transporter = nodemailer.createTransport({
 })
 
 const sendResetPasswordEmail = ({ email, token }: { email: string; token: string }) => {
-    const resetPasswordUrl = `${process.env.APP_BASE_URL}/auth/forgot-password?email=${encodeURIComponent(email)}&token=${token}`
+    const resetPasswordUrl = `${process.env.APP_BASE_URL}/auth/reset-password?email=${encodeURIComponent(email)}&token=${token}`
 
     const mailOptions = {
         from: process.env.NODE_MAILER_EMAIL,
