@@ -12,7 +12,7 @@ const transporter = nodemailer.createTransport({
     },
 })
 
-const sendResetPassCode = ({ email, code }: { email: string; code: number }) => {
+const sendResetPassEmail = ({ email, code }: { email: string; code: number }) => {
     const mailOptions = {
         from: process.env.NODE_MAILER_EMAIL,
         to: email,
@@ -206,4 +206,4 @@ const sendResetPassCode = ({ email, code }: { email: string; code: number }) => 
     return transporter.sendMail(mailOptions)
 }
 
-export default sendResetPassCode
+export default sendResetPassEmail

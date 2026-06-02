@@ -5,7 +5,14 @@ import moment from 'moment-timezone'
 import { QueryTypes } from 'sequelize'
 import { v4 as uuidv4 } from 'uuid'
 
-import { AppError, BadRequestError, ConflictError, InternalServerError, UnauthorizedError } from '../errors/errors'
+import {
+    AppError,
+    BadRequestError,
+    ConflictError,
+    InternalServerError,
+    TooManyRequestsError,
+    UnauthorizedError,
+} from '../errors/errors'
 import { RefreshToken, User } from '../models'
 import { addMailJob } from '../queue/mail'
 import createToken from '../utils/createToken'
@@ -359,6 +366,37 @@ class AuthServices {
         }
     }
 
+    sendResetPasswordEmail = async ({ email }: { email: string }) => {
+        try {
+            const hasToken = await redisClient.get(`${RedisKey.FORGOT_PASSWORD_TOKEN}${email}`)
+
+            const decodedToken: {
+                token: string
+                created_at: string
+            } = JSON.parse(hasToken || '{}')
+
+            const now = moment().tz('Asia/Ho_Chi_Minh').toDate()
+
+            if (decodedToken.created_at) {
+                const diff = now.getTime() - new Date(decodedToken.created_at).getTime()
+
+                if (diff < 60 * 1000) {
+                    throw new TooManyRequestsError({
+                        message: `Quá nhiều yêu cầu, vui lòng thử lại sau ${60 - Math.floor(diff / 1000)} giây`,
+                    })
+                }
+            }
+
+            await this.sendVerifyCode({ email, type: 'reset_password' })
+        } catch (error: any) {
+            if (error instanceof AppError) {
+                throw error
+            }
+
+            throw new InternalServerError({ message: error.message })
+        }
+    }
+
     sendVerifyCode = async ({ email, type }: { email: string; type: 'activate_account' | 'reset_password' }) => {
         try {
             await addMailJob({ email, type })
@@ -478,7 +516,12 @@ class AuthServices {
         try {
             const hasToken = await redisClient.get(`${RedisKey.FORGOT_PASSWORD_TOKEN}${email}`)
 
-            if (!hasToken || hasToken !== token) {
+            const decodedToken: {
+                token: string
+                created_at: string
+            } = JSON.parse(hasToken || '{}')
+
+            if (!hasToken || decodedToken.token !== token) {
                 throw new UnauthorizedError({ message: 'Token không hợp lệ hoặc đã hết hạn' })
             }
         } catch (error: any) {

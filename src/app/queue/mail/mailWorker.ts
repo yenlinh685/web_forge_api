@@ -1,9 +1,10 @@
 import { Job, Worker } from 'bullmq'
 import { randomBytes } from 'crypto'
+import moment from 'moment'
 
 import sendResetPasswordEmail from '~/app/helper/mail/sendResetPasswordEmail'
 import sendVerificationCode from '~/app/helper/mail/sendVerificationCode'
-import { connection, redisClient } from '~/config/redis'
+import { ioRedis, redisClient } from '~/config/redis'
 import { QueueEnum } from '~/enum/queue'
 import { RedisKey } from '~/enum/redis'
 
@@ -28,7 +29,14 @@ const mailWorker = new Worker(
                     // save token to redis
                     const codeTtl = Number(process.env.VERIFY_AUTH_TTL)
 
-                    await redisClient.set(`${RedisKey.FORGOT_PASSWORD_TOKEN}${email}`, token, { EX: codeTtl })
+                    await redisClient.set(
+                        `${RedisKey.FORGOT_PASSWORD_TOKEN}${email}`,
+                        JSON.stringify({
+                            token,
+                            created_at: moment.tz(new Date(), 'Asia/Ho_Chi_Minh').format(),
+                        }),
+                        { EX: codeTtl },
+                    )
 
                     await sendResetPasswordEmail({ email, token })
 
@@ -69,7 +77,7 @@ const mailWorker = new Worker(
             throw error // Đảm bảo job sẽ được thử lại nếu có lỗi
         }
     },
-    { connection },
+    { connection: ioRedis },
 )
 
 mailWorker.on('completed', (job: Job<MailData> | undefined) => {

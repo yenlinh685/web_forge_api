@@ -72,7 +72,7 @@ if (process.env.NODE_ENV === 'development') {
 
 // make express trust the proxy of the load balancer (nginx)
 // so that we can get the correct protocol and host from the request
-app.set('trust proxy', true)
+app.set('trust proxy', 1)
 
 route(app)
 

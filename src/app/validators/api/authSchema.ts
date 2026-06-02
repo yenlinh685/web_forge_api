@@ -35,7 +35,7 @@ export const sendVerifyCodeSchema = z.object({
     }),
 })
 
-export const sendResetPassCodeSchema = sendVerifyCodeSchema.extend({})
+export const sendResetPassEmailSchema = sendVerifyCodeSchema.extend({})
 
 export const resetPassSchema = z.object({
     body: z.object({
@@ -72,7 +72,7 @@ export type RegisterRequest = TypedRequest<z.infer<typeof registerSchema>['body'
 export type LoginRequest = TypedRequest<z.infer<typeof loginSchema>['body']>
 export type LoginWithTokenRequest = TypedRequest<z.infer<typeof loginWithTokenSchema>['body']>
 export type SendVerifyCodeRequest = TypedRequest<z.infer<typeof sendVerifyCodeSchema>['body']>
-export type SendResetPassCodeRequest = TypedRequest<z.infer<typeof sendResetPassCodeSchema>['body']>
+export type sendResetPassEmailRequest = TypedRequest<z.infer<typeof sendResetPassEmailSchema>['body']>
 export type ResetPassRequest = TypedRequest<z.infer<typeof resetPassSchema>['body']>
 export type VerifyAccountRequest = TypedRequest<z.infer<typeof verifyAccountSchema>['body']>
 export type VerifyAuthChallengeIdRequest = TypedRequest<

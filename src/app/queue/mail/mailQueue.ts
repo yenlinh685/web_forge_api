@@ -1,10 +1,10 @@
 import { Queue } from 'bullmq'
 
-import { connection } from '~/config/redis'
+import { ioRedis } from '~/config/redis'
 import { QueueEnum } from '~/enum/queue'
 
 const mailQueue = new Queue(QueueEnum.MAIL, {
-    connection,
+    connection: ioRedis,
     defaultJobOptions: {
         attempts: 3,
         backoff: {

@@ -22,18 +22,19 @@ const buildLogMessage = (req: Request, res: Response, err: CustomError): string 
     const reqHeaders = { ...req.headers }
 
     let authLog = '-'
-    if (reqHeaders['authorization']) {
-        try {
-            const token = (reqHeaders['authorization'] as string).replace(/^Bearer\s+/i, '')
-            const decoded = jwt.verify(token, process.env.JWT_SECRET as string) as unknown as AuthPayload
-            authLog = JSON.stringify(decoded, null, 2)
-        } catch {
-            authLog = 'invalid or expired token'
-        }
-        delete reqHeaders['authorization']
+
+    const { access_token } = req.cookies
+
+    if (access_token) {
+        const decoded = jwt.decode(access_token) as AuthPayload | null
+        authLog = decoded ? JSON.stringify(decoded, null, 2) : 'invalid token format'
     }
 
-    if (reqHeaders['cookie']) reqHeaders['cookie'] = '***MASKED***'
+    if (reqHeaders['cookie']) {
+        reqHeaders['cookie'] = Object.entries(req.cookies)
+            .map(([key, value]) => `${key}=${value}`)
+            .join('; ')
+    }
 
     const body = req.body && Object.keys(req.body).length ? JSON.stringify(req.body, null, 2) : '-'
     const query = Object.keys(req.query).length ? JSON.stringify(req.query, null, 2) : '-'
@@ -42,7 +43,7 @@ const buildLogMessage = (req: Request, res: Response, err: CustomError): string 
     return [
         ` ==============================================================================`,
         `${vietnamTime}`,
-        `[error]: 🔴 ${req.method} ${req.originalUrl} ${err.statusCode}`,
+        `[error]: ${req.method} ${req.originalUrl} ${err.statusCode}`,
         ``,
         `  IP          : ${ip}`,
         `  User-Agent  : ${req.headers['user-agent'] || '-'}`,

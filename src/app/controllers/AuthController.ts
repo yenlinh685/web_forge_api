@@ -9,7 +9,7 @@ import {
     LoginWithTokenRequest,
     RegisterRequest,
     ResetPassRequest,
-    SendResetPassCodeRequest,
+    sendResetPassEmailRequest,
     SendVerifyCodeRequest,
     VerifyAccountRequest,
     VerifyAuthChallengeIdRequest,
@@ -137,7 +137,7 @@ class AuthController {
         }
     }
 
-    // // [GET] /auth/refresh
+    // [GET] /auth/refresh
     refreshToken = async (req: Request, res: Response, next: NextFunction) => {
         try {
             const { refresh_token } = req.cookies
@@ -187,11 +187,11 @@ class AuthController {
     }
 
     // [GET] /auth/forgot-password
-    sendResetPassCode = async (req: SendResetPassCodeRequest, res: Response, next: NextFunction) => {
+    sendResetPassEmail = async (req: sendResetPassEmailRequest, res: Response, next: NextFunction) => {
         try {
             const { email } = req.body
 
-            await AuthService.sendVerifyCode({ email, type: 'reset_password' })
+            await AuthService.sendResetPasswordEmail({ email })
 
             res.sendStatus(202)
         } catch (error: any) {

@@ -13,6 +13,6 @@ if (process.env.REDIS_PASSWORD) {
     redisConfig.password = process.env.REDIS_PASSWORD
 }
 
-const connection = new Redis(redisConfig)
+const ioRedis = new Redis(redisConfig)
 
-export { connection, Queue, QueueEvents, Worker }
+export { ioRedis, Queue, QueueEvents, Worker }
