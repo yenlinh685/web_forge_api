@@ -5,14 +5,7 @@ import moment from 'moment-timezone'
 import { QueryTypes } from 'sequelize'
 import { v4 as uuidv4 } from 'uuid'
 
-import {
-    AppError,
-    BadRequestError,
-    ConflictError,
-    InternalServerError,
-    TooManyRequestsError,
-    UnauthorizedError,
-} from '../errors/errors'
+import { BadRequestError, ConflictError, TooManyRequestsError, UnauthorizedError } from '../errors/errors'
 import { RefreshToken, User } from '../models'
 import { addMailJob } from '../queue/mail'
 import createToken from '../utils/createToken'
@@ -20,6 +13,7 @@ import hashValue from '../utils/hashValue'
 import { sequelize } from '~/config/database'
 import { redisClient } from '~/config/redis'
 import { RedisKey } from '~/enum/redis'
+import handleServiceError from '~/utils/handleServiceError'
 
 class AuthServices {
     generateToken(payload: { sub: string }) {
@@ -29,11 +23,7 @@ class AuthServices {
 
             return { token, refreshToken }
         } catch (error: any) {
-            if (error instanceof AppError) {
-                throw error
-            }
-
-            throw new InternalServerError({ message: error.message })
+            return handleServiceError(error)
         }
     }
 
@@ -60,11 +50,7 @@ class AuthServices {
 
             return auth_challenge_id
         } catch (error: any) {
-            if (error instanceof AppError) {
-                throw error
-            }
-
-            throw new InternalServerError({ message: error.message })
+            return handleServiceError(error)
         }
     }
 
@@ -120,11 +106,7 @@ class AuthServices {
 
             return { user, auth_challenge_id }
         } catch (error: any) {
-            if (error instanceof AppError) {
-                throw error
-            }
-
-            throw new InternalServerError({ message: error.message })
+            return handleServiceError(error)
         }
     }
 
@@ -165,11 +147,7 @@ class AuthServices {
 
             return { token, refreshToken, user }
         } catch (error: any) {
-            if (error instanceof AppError) {
-                throw error
-            }
-
-            throw new InternalServerError({ message: error.message })
+            return handleServiceError(error)
         }
     }
 
@@ -183,11 +161,7 @@ class AuthServices {
                 ])
             }
         } catch (error: any) {
-            if (error instanceof AppError) {
-                throw error
-            }
-
-            throw new InternalServerError({ message: error.message })
+            return handleServiceError(error)
         }
     }
 
@@ -296,11 +270,7 @@ class AuthServices {
 
             return { token: accessToken, refreshToken, user: hasUser }
         } catch (error: any) {
-            if (error instanceof AppError) {
-                throw error
-            }
-
-            throw new InternalServerError({ message: error.message })
+            return handleServiceError(error)
         }
     }
 
@@ -358,11 +328,7 @@ class AuthServices {
 
             return { newAccessToken, newRefreshToken }
         } catch (error: any) {
-            if (error instanceof AppError) {
-                throw error
-            }
-
-            throw new InternalServerError({ message: error.message })
+            return handleServiceError(error)
         }
     }
 
@@ -389,11 +355,7 @@ class AuthServices {
 
             await this.sendVerifyCode({ email, type: 'reset_password' })
         } catch (error: any) {
-            if (error instanceof AppError) {
-                throw error
-            }
-
-            throw new InternalServerError({ message: error.message })
+            return handleServiceError(error)
         }
     }
 
@@ -401,11 +363,7 @@ class AuthServices {
         try {
             await addMailJob({ email, type })
         } catch (error: any) {
-            if (error instanceof AppError) {
-                throw error
-            }
-
-            throw new InternalServerError({ message: error.message })
+            return handleServiceError(error)
         }
     }
 
@@ -425,11 +383,7 @@ class AuthServices {
                 throw new UnauthorizedError({ message: 'Mã xác minh không hợp lệ hoặc đã hết hạn' })
             }
         } catch (error: any) {
-            if (error instanceof AppError) {
-                throw error
-            }
-
-            throw new InternalServerError({ message: error.message })
+            return handleServiceError(error)
         }
     }
 
@@ -446,11 +400,7 @@ class AuthServices {
 
             await redisClient.del(`${RedisKey.FORGOT_PASSWORD_TOKEN}${email}`)
         } catch (error: any) {
-            if (error instanceof AppError) {
-                throw error
-            }
-
-            throw new InternalServerError({ message: error.message })
+            return handleServiceError(error)
         }
     }
 
@@ -480,11 +430,7 @@ class AuthServices {
 
             return { token, refreshToken }
         } catch (error: any) {
-            if (error instanceof AppError) {
-                throw error
-            }
-
-            throw new InternalServerError({ message: error.message })
+            return handleServiceError(error)
         }
     }
 
@@ -504,11 +450,7 @@ class AuthServices {
 
             return payloadData
         } catch (error: any) {
-            if (error instanceof AppError) {
-                throw error
-            }
-
-            throw new InternalServerError({ message: error.message })
+            return handleServiceError(error)
         }
     }
 
@@ -525,11 +467,7 @@ class AuthServices {
                 throw new UnauthorizedError({ message: 'Token không hợp lệ hoặc đã hết hạn' })
             }
         } catch (error: any) {
-            if (error instanceof AppError) {
-                throw error
-            }
-
-            throw new InternalServerError({ message: error.message })
+            return handleServiceError(error)
         }
     }
 }
