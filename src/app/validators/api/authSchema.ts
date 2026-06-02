@@ -61,6 +61,13 @@ export const verifyAuthChallengeIdSchema = z.object({
     }),
 })
 
+export const verifyForgotPasswordTokenSchema = z.object({
+    body: z.object({
+        email: emailSchema,
+        token: z.string({ error: 'Token is required' }),
+    }),
+})
+
 export type RegisterRequest = TypedRequest<z.infer<typeof registerSchema>['body']>
 export type LoginRequest = TypedRequest<z.infer<typeof loginSchema>['body']>
 export type LoginWithTokenRequest = TypedRequest<z.infer<typeof loginWithTokenSchema>['body']>
@@ -68,9 +75,9 @@ export type SendVerifyCodeRequest = TypedRequest<z.infer<typeof sendVerifyCodeSc
 export type SendResetPassCodeRequest = TypedRequest<z.infer<typeof sendResetPassCodeSchema>['body']>
 export type ResetPassRequest = TypedRequest<z.infer<typeof resetPassSchema>['body']>
 export type VerifyAccountRequest = TypedRequest<z.infer<typeof verifyAccountSchema>['body']>
-
 export type VerifyAuthChallengeIdRequest = TypedRequest<
     any,
     z.infer<typeof verifyAuthChallengeIdSchema>['params'],
     z.infer<typeof verifyAuthChallengeIdSchema>['query']
 >
+export type VerifyForgotPasswordTokenRequest = TypedRequest<z.infer<typeof verifyForgotPasswordTokenSchema>['body']>

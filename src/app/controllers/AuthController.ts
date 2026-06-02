@@ -13,6 +13,7 @@ import {
     SendVerifyCodeRequest,
     VerifyAccountRequest,
     VerifyAuthChallengeIdRequest,
+    VerifyForgotPasswordTokenRequest,
 } from '../validators/api/authSchema'
 import { User } from '~/app/models'
 import { IRequest } from '~/type'
@@ -175,7 +176,7 @@ class AuthController {
 
             await AuthService.sendVerifyCode({ email, type: 'activate_account' })
 
-            res.sendStatus(204)
+            res.sendStatus(202)
         } catch (error: any) {
             if (error?.parent?.errno === 1452) {
                 return next(new NotFoundError({ message: 'Email không tồn tại' }))
@@ -192,7 +193,7 @@ class AuthController {
 
             await AuthService.sendVerifyCode({ email, type: 'reset_password' })
 
-            res.sendStatus(204)
+            res.sendStatus(202)
         } catch (error: any) {
             if (error?.parent?.errno === 1452) {
                 return next(new NotFoundError({ message: 'Email not found' }))
@@ -246,6 +247,19 @@ class AuthController {
             const payload = await AuthService.verifyAuthChallengeId({ auth_challenge_id, email: email as string })
 
             res.json({ data: payload })
+        } catch (error) {
+            return next(error)
+        }
+    }
+
+    // [POST] /auth/forgot-password/verify
+    verifyForgotPasswordToken = async (req: VerifyForgotPasswordTokenRequest, res: Response, next: NextFunction) => {
+        try {
+            const { token, email } = req.body
+
+            await AuthService.verifyForgotPasswordToken({ token, email })
+
+            res.sendStatus(204)
         } catch (error) {
             return next(error)
         }

@@ -12,6 +12,7 @@ import {
     sendVerifyCodeSchema,
     verifyAccountSchema,
     verifyAuthChallengeIdSchema,
+    verifyForgotPasswordTokenSchema,
 } from '../app/validators/api/authSchema'
 
 router.post('/register', validate(registerSchema), AuthController.register)
@@ -27,6 +28,11 @@ router.get(
     AuthController.verifyAuthChallengeId,
 )
 router.post('/forgot-password', validate(sendResetPassCodeSchema), AuthController.sendResetPassCode)
+router.post(
+    '/forgot-password/verify',
+    validate(verifyForgotPasswordTokenSchema),
+    AuthController.verifyForgotPasswordToken,
+)
 router.post('/reset-password', validate(resetPassSchema), AuthController.resetPassword)
 
 export default router

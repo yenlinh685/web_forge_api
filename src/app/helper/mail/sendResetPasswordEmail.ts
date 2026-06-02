@@ -12,7 +12,7 @@ const transporter = nodemailer.createTransport({
     },
 })
 
-const sendResetPassTutorial = ({ email, token }: { email: string; token: string }) => {
+const sendResetPasswordEmail = ({ email, token }: { email: string; token: string }) => {
     const resetPasswordUrl = `${process.env.APP_BASE_URL}/auth/forgot-password?email=${encodeURIComponent(email)}&token=${token}`
 
     const mailOptions = {
@@ -214,4 +214,4 @@ const sendResetPassTutorial = ({ email, token }: { email: string; token: string 
     return transporter.sendMail(mailOptions)
 }
 
-export default sendResetPassTutorial
+export default sendResetPasswordEmail

@@ -27,7 +27,7 @@ const addMailJob = async (data: MailData): Promise<void> => {
             await mailQueue.add(QueueEnum.SEND_VERIFICATION_CODE, data)
             break
         case 'reset_password':
-            await mailQueue.add(QueueEnum.SEND_RESET_PASSWORD_CODE, data)
+            await mailQueue.add(QueueEnum.SEND_RESET_PASSWORD_EMAIL, data)
             break
         default:
             throw new Error('Invalid type')

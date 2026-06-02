@@ -1,10 +1,11 @@
 import { Job, Worker } from 'bullmq'
 import { randomBytes } from 'crypto'
 
-import sendResetPassCode from '~/app/helper/mail/sendResetPassTutorial'
+import sendResetPasswordEmail from '~/app/helper/mail/sendResetPasswordEmail'
 import sendVerificationCode from '~/app/helper/mail/sendVerificationCode'
 import { connection, redisClient } from '~/config/redis'
 import { QueueEnum } from '~/enum/queue'
+import { RedisKey } from '~/enum/redis'
 
 interface MailData {
     email: string
@@ -16,15 +17,20 @@ const mailWorker = new Worker(
     async (job: Job<MailData>) => {
         try {
             switch (job.name) {
-                case QueueEnum.SEND_RESET_PASSWORD_CODE: {
+                case QueueEnum.SEND_RESET_PASSWORD_EMAIL: {
                     const { email } = job.data
                     console.log(
-                        `\x1b[33m [Mail Worker] Processing job ${job.id}: sending reset password code to ${email} \x1b[0m`,
+                        `\x1b[33m [Mail Worker] Processing job ${job.id}: sending reset password to ${email} \x1b[0m`,
                     )
 
                     const token = Buffer.from(randomBytes(56)).toString('hex')
 
-                    await sendResetPassCode({ email, token })
+                    // save token to redis
+                    const codeTtl = Number(process.env.VERIFY_AUTH_TTL)
+
+                    await redisClient.set(`${RedisKey.FORGOT_PASSWORD_TOKEN}${email}`, token, { EX: codeTtl })
+
+                    await sendResetPasswordEmail({ email, token })
 
                     console.log(`\x1b[33m [Mail Worker] Job ${job.id} sent reset password code to ${email} \x1b[0m`)
                     return { success: true }

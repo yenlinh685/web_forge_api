@@ -404,7 +404,7 @@ class AuthServices {
 
             await User.update({ password: passwordHashed }, { where: { email } })
 
-            await redisClient.del(`${RedisKey.RESET_PASSWORD}${email}`)
+            await redisClient.del(`${RedisKey.FORGOT_PASSWORD_TOKEN}${email}`)
         } catch (error: any) {
             if (error instanceof AppError) {
                 throw error
@@ -463,6 +463,22 @@ class AuthServices {
             }
 
             return payloadData
+        } catch (error: any) {
+            if (error instanceof AppError) {
+                throw error
+            }
+
+            throw new InternalServerError({ message: error.message })
+        }
+    }
+
+    verifyForgotPasswordToken = async ({ email, token }: { email: string; token: string }) => {
+        try {
+            const hasToken = await redisClient.get(`${RedisKey.FORGOT_PASSWORD_TOKEN}${email}`)
+
+            if (!hasToken || hasToken !== token) {
+                throw new UnauthorizedError({ message: 'Token không hợp lệ hoặc đã hết hạn' })
+            }
         } catch (error: any) {
             if (error instanceof AppError) {
                 throw error
