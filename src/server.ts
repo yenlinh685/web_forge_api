@@ -7,6 +7,8 @@ import morgan from 'morgan'
 
 import './config/env'
 import setupGlobalErrorHandling from './app/errors/globalError'
+import SocketConfig from './config/socket/index'
+import setupSocketConnection from './socket'
 setupGlobalErrorHandling()
 
 import 'express-async-errors'
@@ -75,6 +77,11 @@ if (process.env.NODE_ENV === 'development') {
 app.set('trust proxy', 1)
 
 route(app)
+
+const io = SocketConfig.init(server, allowedOrigins)
+
+// setup socket connection
+setupSocketConnection(io)
 
 server.listen(process.env.PORT, () => {
     console.log(`Server is running on port ${process.env.PORT}`)

@@ -1,7 +1,8 @@
 import { ReasonPhrases, StatusCodes } from 'http-status-codes'
 
-interface Message {
+interface ErrorProps {
     message: string
+    error?: any
 }
 
 class AppError extends Error {
@@ -19,41 +20,37 @@ class AppError extends Error {
 
 // 400: Bad Request
 class BadRequestError extends AppError {
-    constructor({ message = ReasonPhrases.BAD_REQUEST }: Message) {
-        super(message, StatusCodes.BAD_REQUEST)
+    constructor({ message = ReasonPhrases.BAD_REQUEST, error = {} }: ErrorProps) {
+        super(message, StatusCodes.BAD_REQUEST, error)
     }
 }
 
 // 401: Unauthorized
 class UnauthorizedError extends AppError {
-    constructor({ message = ReasonPhrases.UNAUTHORIZED }: Message) {
-        super(message, StatusCodes.UNAUTHORIZED)
+    constructor({ message = ReasonPhrases.UNAUTHORIZED, error = {} }: ErrorProps) {
+        super(message, StatusCodes.UNAUTHORIZED, error)
     }
 }
 
 // 403: ForBidden
 class ForBiddenError extends AppError {
-    constructor({ message = ReasonPhrases.FORBIDDEN }: Message) {
-        super(message, StatusCodes.FORBIDDEN)
+    constructor({ message = ReasonPhrases.FORBIDDEN, error = {} }: ErrorProps) {
+        super(message, StatusCodes.FORBIDDEN, error)
     }
 }
 
 // 404: Not Found
 class NotFoundError extends AppError {
-    constructor({ message = ReasonPhrases.NOT_FOUND }: Message) {
-        super(message, StatusCodes.NOT_FOUND)
+    constructor({ message = ReasonPhrases.NOT_FOUND, error = {} }: ErrorProps) {
+        super(message, StatusCodes.NOT_FOUND, error)
     }
 }
 
 // 409: Conflict
 class ConflictError extends AppError {
-    constructor({ message = ReasonPhrases.CONFLICT }: Message) {
-        super(message, StatusCodes.CONFLICT)
+    constructor({ message = ReasonPhrases.CONFLICT, error = {} }: ErrorProps) {
+        super(message, StatusCodes.CONFLICT, error)
     }
-}
-
-interface ErrorProps extends Message {
-    error?: any
 }
 
 // 422: Unprocessable Entity

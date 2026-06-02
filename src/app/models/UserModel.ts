@@ -22,6 +22,10 @@ class User extends Model<InferAttributes<User>, InferCreationAttributes<User>> {
     declare sign_in_provider: 'email' | 'google.com' | 'github.com'
     declare created_at?: Date
     declare updated_at?: Date
+
+    static associate(models: any) {
+        this.hasMany(models.RefreshToken, { foreignKey: 'user_id' })
+    }
 }
 
 User.init(

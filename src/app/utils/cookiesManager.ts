@@ -32,7 +32,7 @@ export const clearCookie = ({ res, cookies = [], path = '/', req }: IClearCookie
             secure: true,
             partitioned: true,
             maxAge: 0,
-            domain: process.env.NODE_ENV === 'production' && domain !== '.localhost' ? domain : undefined,
+            domain: domain,
         })
     }
 }
@@ -56,7 +56,7 @@ export const setCookie = ({ res, cookies = [], path = '/', req }: ISetCookie) =>
             sameSite: 'none',
             secure: true,
             partitioned: true,
-            domain: process.env.NODE_ENV === 'production' && domain !== '.localhost' ? domain : undefined,
+            domain: domain,
         })
     }
 }
