@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { TypedRequest } from '~/types/request'
+import { TypedRequest } from '~/types/request.type'
 
 export const emailSchema = z.email('Email không hợp lệ')
 

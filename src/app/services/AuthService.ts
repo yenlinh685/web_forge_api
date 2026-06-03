@@ -13,10 +13,11 @@ import hashValue from '../utils/hashValue'
 import { sequelize } from '~/config/database'
 import { redisClient } from '~/config/redis'
 import { RedisKey } from '~/enum/redis'
+import { UserRole } from '~/types/user.type'
 import handleServiceError from '~/utils/handleServiceError'
 
 class AuthServices {
-    generateToken(payload: { sub: string }) {
+    generateToken(payload: { sub: string; role: UserRole }) {
         try {
             const token = createToken({ payload }).token
             const refreshToken = createToken({ payload }).refreshToken
@@ -130,6 +131,7 @@ class AuthServices {
 
             const payload = {
                 sub: user.dataValues.id,
+                role: user.dataValues.role,
             }
 
             const { token, refreshToken } = this.generateToken(payload)
@@ -256,6 +258,7 @@ class AuthServices {
 
             const { token: accessToken, refreshToken } = this.generateToken({
                 sub: hasUser.id,
+                role: hasUser.get('role'),
             })
 
             if (!hasUser.is_active) {
@@ -410,7 +413,10 @@ class AuthServices {
             await redisClient.del(`${RedisKey.ACTIVATE_ACCOUNT}${email}`)
             await redisClient.del(`${RedisKey.AUTH_CHALLENGE_ID}${email}`)
 
-            const { token, refreshToken } = this.generateToken({ sub: user.id })
+            const { token, refreshToken } = this.generateToken({
+                sub: user.id,
+                role: user.get('role'),
+            })
 
             return { token, refreshToken }
         } catch (error: any) {

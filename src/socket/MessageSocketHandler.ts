@@ -1,7 +1,7 @@
 // const socketAuthMiddleware = require('./middlewares/auth')
 import { Socket } from 'socket.io'
 
-import { ClientToServerEvents, InterServerEvents, ServerToClientEvents } from '~/types/socket'
+import { ClientToServerEvents, InterServerEvents, ServerToClientEvents } from '~/types/socket.type'
 
 class MessageSocketHandler {
     private socket: Socket<ClientToServerEvents, ServerToClientEvents, InterServerEvents>

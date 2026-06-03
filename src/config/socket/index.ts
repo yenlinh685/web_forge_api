@@ -1,7 +1,7 @@
 import http from 'http'
 import { Server } from 'socket.io'
 
-import { ClientToServerEvents, InterServerEvents, ServerToClientEvents } from '~/types/socket'
+import { ClientToServerEvents, InterServerEvents, ServerToClientEvents } from '~/types/socket.type'
 
 let io: Server<ClientToServerEvents, ServerToClientEvents, InterServerEvents>
 

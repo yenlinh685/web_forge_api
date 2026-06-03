@@ -2,7 +2,7 @@ import { Server, Socket } from 'socket.io'
 
 import MessageSocketHandler from './MessageSocketHandler'
 import socketAuthMiddleware from './socketMiddleware'
-import { ClientToServerEvents, InterServerEvents, ServerToClientEvents } from '~/types/socket'
+import { ClientToServerEvents, InterServerEvents, ServerToClientEvents } from '~/types/socket.type'
 
 const setupSocketConnection = (io: Server<ClientToServerEvents, ServerToClientEvents, InterServerEvents>) => {
     io.use(socketAuthMiddleware)
