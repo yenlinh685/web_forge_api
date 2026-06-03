@@ -367,26 +367,6 @@ class AuthServices {
         }
     }
 
-    private verifyCode = async ({
-        email,
-        type,
-        code,
-    }: {
-        email: string
-        type: 'activate_account' | 'reset_password'
-        code: string
-    }) => {
-        try {
-            const hasCode: string | null = await redisClient.get(`${type}_${email}`)
-
-            if (!hasCode || hasCode !== code) {
-                throw new UnauthorizedError({ message: 'Mã xác minh không hợp lệ hoặc đã hết hạn' })
-            }
-        } catch (error: any) {
-            return handleServiceError(error)
-        }
-    }
-
     resetPassword = async ({ email, token, password }: { email: string; token: string; password: string }) => {
         try {
             // validate token
@@ -406,7 +386,11 @@ class AuthServices {
 
     verifyAccount = async ({ email, code }: { email: string; code: string }) => {
         try {
-            await this.verifyCode({ email, type: 'activate_account', code })
+            const hasCode: string | null = await redisClient.get(`${RedisKey.ACTIVATE_ACCOUNT}${email}`)
+
+            if (!hasCode || hasCode !== code) {
+                throw new UnauthorizedError({ message: 'Mã xác minh không hợp lệ hoặc đã hết hạn' })
+            }
 
             const user = await User.findOne({ where: { email } })
 
@@ -446,6 +430,16 @@ class AuthServices {
 
             if (payloadData.auth_challenge_id !== auth_challenge_id) {
                 throw new UnauthorizedError({ message: 'Auth challenge ID không hợp lệ hoặc đã hết hạn' })
+            }
+
+            // check user active status
+            const user = await User.findOne({ where: { email } })
+            if (!user) {
+                throw new UnauthorizedError({ message: 'Tài khoản hoặc tài khoản không tồn tại' })
+            }
+
+            if (user.is_active) {
+                throw new BadRequestError({ message: 'Tài khoản đã được xác thực' })
             }
 
             return payloadData

@@ -46,7 +46,7 @@ router.post('/logout', AuthController.logout)
 router.post('/loginwithtoken', validate(loginWithTokenSchema), AuthController.loginWithToken)
 router.get('/refresh', AuthController.refreshToken)
 router.post('/verification/send', limiter, validate(sendVerifyCodeSchema), AuthController.sendVerifyCode)
-router.post('/verification/verify', validate(verifyAccountSchema), AuthController.verifyAccount)
+router.post('/verification/active', validate(verifyAccountSchema), AuthController.verifyAccount)
 router.get(
     '/verification/challenge/:auth_challenge_id',
     validate(verifyAuthChallengeIdSchema),

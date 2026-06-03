@@ -216,7 +216,7 @@ class AuthController {
         }
     }
 
-    // [POST] /auth/verification/verify
+    // [POST] /auth/verification/active
     verifyAccount = async (req: VerifyAccountRequest, res: Response, next: NextFunction) => {
         try {
             const { email, code } = req.body

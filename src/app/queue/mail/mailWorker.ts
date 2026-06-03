@@ -44,20 +44,20 @@ const mailWorker = new Worker(
                     return { success: true }
                 }
                 case QueueEnum.SEND_VERIFICATION_CODE: {
-                    const { email, type } = job.data
+                    const { email } = job.data
 
                     // 6 number
                     const resetCode = Math.floor(100000 + Math.random() * 900000)
 
-                    const hasCode = await redisClient.get(`${type}_${email}`)
+                    const hasCode = await redisClient.get(`${RedisKey.ACTIVATE_ACCOUNT}${email}`)
 
                     if (hasCode) {
-                        await redisClient.del(`${type}_${email}`)
+                        await redisClient.del(`${RedisKey.ACTIVATE_ACCOUNT}${email}`)
                     }
 
                     const codeTtl = Number(process.env.VERIFY_AUTH_TTL)
 
-                    await redisClient.set(`${type}_${email}`, resetCode, { EX: codeTtl })
+                    await redisClient.set(`${RedisKey.ACTIVATE_ACCOUNT}${email}`, resetCode, { EX: codeTtl })
 
                     console.log(
                         `\x1b[33m [Mail Worker] Processing job ${job.id}: sending verification code to ${email} \x1b[0m`,
