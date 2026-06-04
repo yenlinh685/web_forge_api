@@ -18,6 +18,7 @@ import {
     verifyForgotPasswordTokenSchema,
 } from '../app/validators/api/authSchema'
 import { TooManyRequestsError } from '~/app/errors/errors'
+import verifyToken from '~/app/middlewares/verifyToken'
 import { ioRedis } from '~/config/redis'
 
 const limiter = rateLimit({
@@ -43,6 +44,7 @@ const limiter = rateLimit({
 router.post('/register', validate(registerSchema), AuthController.register)
 router.post('/login', validate(loginSchema), AuthController.login)
 router.post('/logout', AuthController.logout)
+router.get('/me', verifyToken, AuthController.getCurrentUser)
 router.post('/loginwithtoken', validate(loginWithTokenSchema), AuthController.loginWithToken)
 router.get('/refresh', AuthController.refreshToken)
 router.post('/verification/send', limiter, validate(sendVerifyCodeSchema), AuthController.sendVerifyCode)

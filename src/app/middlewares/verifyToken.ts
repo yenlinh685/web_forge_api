@@ -26,7 +26,9 @@ const verifyToken = async (req: IRequest, res: any, next: NextFunction) => {
 
             req.decoded = decoded
 
-            const user = await User.findByPk(Number(decoded.sub))
+            const userId = decoded.sub as string
+
+            const user = await User.findByPk(userId)
 
             if (user?.is_blocked) {
                 clearCookie({ res, cookies: ['access_token', 'refresh_token'], req })
@@ -57,9 +59,9 @@ const verifyToken = async (req: IRequest, res: any, next: NextFunction) => {
                 throw error
             }
         }
-
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (e) {
+        console.log(e)
+
         clearCookie({ res, cookies: ['access_token', 'refresh_token'], req })
 
         return res.status(401).json({

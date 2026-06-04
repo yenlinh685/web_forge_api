@@ -264,6 +264,10 @@ class AuthController {
             return next(error)
         }
     }
+
+    getCurrentUser = async () => {
+        //
+    }
 }
 
 export default new AuthController()

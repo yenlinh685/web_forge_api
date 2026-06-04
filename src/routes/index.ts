@@ -1,11 +1,13 @@
 import { Express, Request, Response } from 'express'
 
 import authRoute from './auth'
+import meRoute from './me'
 import errorHandler from '~/app/errors/errorHandler'
 import setUserContextMiddleware from '~/app/middlewares/userContext'
 
 const route = (app: Express) => {
     app.use('/api/auth', authRoute)
+    app.use('/api/me', meRoute)
 
     app.all('*', (req: Request, res: Response) => {
         res.status(404).json({
