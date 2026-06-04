@@ -77,7 +77,7 @@ const mailWorker = new Worker(
             throw error // Đảm bảo job sẽ được thử lại nếu có lỗi
         }
     },
-    { connection: ioRedis },
+    { connection: ioRedis, concurrency: 10 },
 )
 
 mailWorker.on('completed', (job: Job<MailData> | undefined) => {
