@@ -44,7 +44,6 @@ const limiter = rateLimit({
 router.post('/register', validate(registerSchema), AuthController.register)
 router.post('/login', validate(loginSchema), AuthController.login)
 router.post('/logout', AuthController.logout)
-router.get('/me', verifyToken, AuthController.getCurrentUser)
 router.post('/loginwithtoken', validate(loginWithTokenSchema), AuthController.loginWithToken)
 router.get('/refresh', AuthController.refreshToken)
 router.post('/verification/send', limiter, validate(sendVerifyCodeSchema), AuthController.sendVerifyCode)

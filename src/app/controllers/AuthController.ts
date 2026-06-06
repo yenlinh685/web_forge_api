@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response } from 'express'
 
-import { BadRequestError, NotFoundError, UnauthorizedError } from '../errors/errors'
+import { BadRequestError, NotFoundError } from '../errors/errors'
 import { RefreshToken } from '../models'
 import AuthService from '../services/AuthService'
 import { clearCookie, setCookie } from '../utils/cookiesManager'
@@ -155,9 +155,7 @@ class AuthController {
 
             res.sendStatus(204)
         } catch (error) {
-            if (error instanceof UnauthorizedError) {
-                clearCookie({ res, cookies: ['access_token', 'refresh_token'], req })
-            }
+            clearCookie({ res, cookies: ['access_token', 'refresh_token'], req })
 
             return next(error)
         }
@@ -263,10 +261,6 @@ class AuthController {
         } catch (error) {
             return next(error)
         }
-    }
-
-    getCurrentUser = async () => {
-        //
     }
 }
 

@@ -3,7 +3,7 @@ services:
         image: mariadb:10.11
         container_name: h-nine-n-mariadb
         environment:
-            MARIADB_ROOT_PASSWORD: root_password # TODO: change this when production
+            MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
             MARIADB_DATABASE: ${DB_NAME}
             MARIADB_USER: ${DB_USER}
             MARIADB_PASSWORD: ${DB_PASSWORD}
