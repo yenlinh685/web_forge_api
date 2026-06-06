@@ -1,12 +1,6 @@
-import RefreshToken from './RefreshTokenModel'
-import User from './UserModel'
+import * as models from './index'
 
 const associations = () => {
-    const models: any = {
-        User,
-        RefreshToken,
-    }
-
     Object.values(models).forEach((model: any) => {
         if (model.associate) {
             model.associate(models)
