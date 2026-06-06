@@ -1,0 +1,20 @@
+info:
+  name: Send verify account code
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{API_ENDPOINT}}/auth/verification/send"
+  body:
+    type: form-urlencoded
+    data:
+      - name: email
+        value: tronghuanxxx@gmail.com
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

@@ -61,9 +61,7 @@ class AuthController {
             const { user, auth_challenge_id } = await AuthService.register({ full_name, email, password })
 
             res.status(201).json({
-                data: {
-                    user,
-                },
+                data: user,
                 meta: {
                     auth_challenge_id,
                 },

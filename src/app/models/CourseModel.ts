@@ -2,6 +2,7 @@ import { CreationOptional, DataTypes, InferAttributes, InferCreationAttributes, 
 import { v7 as uuidv7 } from 'uuid'
 
 import { sequelize } from '../../config/database'
+import { resolveStorageUrl } from './helpers/resolveStorageUrl'
 
 class Course extends Model<InferAttributes<Course>, InferCreationAttributes<Course>> {
     declare id: CreationOptional<string>
@@ -9,6 +10,7 @@ class Course extends Model<InferAttributes<Course>, InferCreationAttributes<Cour
     declare level: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'
     declare description: string
     declare thumbnail_path: string | null
+    declare thumbnail_url: string | null
     declare status: CreationOptional<'PUBLISHED' | 'ARCHIVED'>
     declare sort_order: CreationOptional<number>
     declare slug: string
@@ -50,6 +52,13 @@ Course.init(
         thumbnail_path: {
             type: DataTypes.STRING(255),
             allowNull: true,
+        },
+        thumbnail_url: {
+            type: DataTypes.VIRTUAL,
+            allowNull: true,
+            get() {
+                return resolveStorageUrl(this.thumbnail_path)
+            },
         },
         status: {
             type: DataTypes.ENUM('PUBLISHED', 'ARCHIVED'),

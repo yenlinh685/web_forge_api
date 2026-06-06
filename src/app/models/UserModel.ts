@@ -2,6 +2,7 @@ import { CreationOptional, DataTypes, InferAttributes, InferCreationAttributes, 
 import { v7 as uuidv7 } from 'uuid'
 
 import { sequelize } from '../../config/database'
+import { resolveStorageUrl } from './helpers/resolveStorageUrl'
 
 class User extends Model<InferAttributes<User>, InferCreationAttributes<User>> {
     declare id: CreationOptional<string>
@@ -76,15 +77,7 @@ User.init(
             type: DataTypes.VIRTUAL,
             allowNull: true,
             get() {
-                if (!this.avatar_path) return null
-
-                const isUrl = /^(https?:)?\/\//.test(this.avatar_path)
-
-                if (isUrl) {
-                    return this.avatar_path
-                } else {
-                    return `${process.env.R2_PUBLIC_URL}/${this.avatar_path}`
-                }
+                return resolveStorageUrl(this.avatar_path)
             },
         },
 
