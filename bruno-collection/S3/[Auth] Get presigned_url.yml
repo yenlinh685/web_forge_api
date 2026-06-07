@@ -1,0 +1,22 @@
+info:
+  name: "[Auth] Get presigned_url"
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{API_ENDPOINT}}/s3/presigned-url/upload"
+  body:
+    type: form-urlencoded
+    data:
+      - name: folder
+        value: avatars
+      - name: content_type
+        value: image/jpg
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

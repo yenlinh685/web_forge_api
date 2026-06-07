@@ -30,20 +30,20 @@ class AuthServices {
 
     private createAuthChallengeId = async ({ payload }: { payload: { email: string } }) => {
         try {
-            const hasAuthChallengeId = await redisClient.get(`${RedisKey.AUTH_CHALLENGE_ID}${payload.email}`)
+            const hasAuthChallengeId = await redisClient.get(`auth_challenge_id:${payload.email}`)
 
             if (hasAuthChallengeId) {
-                await redisClient.del(`${RedisKey.AUTH_CHALLENGE_ID}${payload.email}`)
+                await redisClient.del(`auth_challenge_id:${payload.email}`)
             }
 
             const auth_challenge_id = uuidv4()
 
             await redisClient.set(
-                `${RedisKey.AUTH_CHALLENGE_ID}${payload.email}`,
-                JSON.stringify({
+                `auth_challenge_id:${payload.email}`,
+                {
                     auth_challenge_id,
                     created_at: moment.tz(new Date(), 'Asia/Ho_Chi_Minh').format(),
-                }),
+                },
                 {
                     EX: Number(process.env.VERIFY_AUTH_TTL),
                 },
@@ -158,7 +158,9 @@ class AuthServices {
             if (access_token) {
                 // save token to blacklist and delete refreshToken in database
                 await Promise.all([
-                    redisClient.set(`blacklist-${access_token}`, 'true', { EX: Number(process.env.EXPIRED_TOKEN) }),
+                    redisClient.set(`blacklist_token:${access_token}`, true, {
+                        EX: Number(process.env.EXPIRED_TOKEN),
+                    }),
                     RefreshToken.destroy({ where: { refresh_token } }),
                 ])
             }
@@ -337,16 +339,13 @@ class AuthServices {
 
     sendResetPasswordEmail = async ({ email }: { email: string }) => {
         try {
-            const hasToken = await redisClient.get(`${RedisKey.FORGOT_PASSWORD_TOKEN}${email}`)
+            const hasToken = await redisClient.get(`forgot_password_token:${email}`)
 
-            const decodedToken: {
-                token: string
-                created_at: string
-            } = JSON.parse(hasToken || '{}')
+            const decodedToken: { token: string; created_at: string } | null = hasToken
 
             const now = moment().tz('Asia/Ho_Chi_Minh').toDate()
 
-            if (decodedToken.created_at) {
+            if (decodedToken && decodedToken.created_at) {
                 const diff = now.getTime() - new Date(decodedToken.created_at).getTime()
 
                 if (diff < 60 * 1000) {
@@ -381,7 +380,7 @@ class AuthServices {
 
             await User.update({ password: passwordHashed }, { where: { email } })
 
-            await redisClient.del(`${RedisKey.FORGOT_PASSWORD_TOKEN}${email}`)
+            await redisClient.del(`forgot_password_token:${email}`)
         } catch (error: any) {
             return handleServiceError(error)
         }
@@ -389,9 +388,9 @@ class AuthServices {
 
     verifyAccount = async ({ email, code }: { email: string; code: string }) => {
         try {
-            const hasCode: string | null = await redisClient.get(`${RedisKey.ACTIVATE_ACCOUNT}${email}`)
+            const hasCode: number | null = await redisClient.get(`activate_account:${email}`)
 
-            if (!hasCode || hasCode !== code) {
+            if (!hasCode || hasCode.toString() !== code) {
                 throw new UnauthorizedError({ message: 'Mã xác minh không hợp lệ hoặc đã hết hạn' })
             }
 
@@ -410,8 +409,8 @@ class AuthServices {
                 await user.save()
             }
 
-            await redisClient.del(`${RedisKey.ACTIVATE_ACCOUNT}${email}`)
-            await redisClient.del(`${RedisKey.AUTH_CHALLENGE_ID}${email}`)
+            await redisClient.del(`activate_account:${email}`)
+            await redisClient.del(`auth_challenge_id:${email}`)
 
             const { token, refreshToken } = this.generateToken({
                 sub: user.id,
@@ -426,15 +425,13 @@ class AuthServices {
 
     verifyAuthChallengeId = async ({ auth_challenge_id, email }: { auth_challenge_id: string; email: string }) => {
         try {
-            const payload = await redisClient.get(`${RedisKey.AUTH_CHALLENGE_ID}${email}`)
+            const payload = await redisClient.get(`auth_challenge_id:${email}`)
 
             if (!payload) {
                 throw new UnauthorizedError({ message: 'Auth challenge ID không hợp lệ hoặc đã hết hạn' })
             }
 
-            const payloadData = JSON.parse(payload)
-
-            if (payloadData.auth_challenge_id !== auth_challenge_id) {
+            if (payload.auth_challenge_id !== auth_challenge_id) {
                 throw new UnauthorizedError({ message: 'Auth challenge ID không hợp lệ hoặc đã hết hạn' })
             }
 
@@ -448,7 +445,7 @@ class AuthServices {
                 throw new BadRequestError({ message: 'Tài khoản đã được xác thực' })
             }
 
-            return payloadData
+            return payload
         } catch (error: any) {
             return handleServiceError(error)
         }
@@ -456,14 +453,14 @@ class AuthServices {
 
     verifyForgotPasswordToken = async ({ email, token }: { email: string; token: string }) => {
         try {
-            const hasToken = await redisClient.get(`${RedisKey.FORGOT_PASSWORD_TOKEN}${email}`)
+            const hasToken = await redisClient.get(`forgot_password_token:${email}`)
 
             const decodedToken: {
                 token: string
                 created_at: string
-            } = JSON.parse(hasToken || '{}')
+            } | null = hasToken
 
-            if (!hasToken || decodedToken.token !== token) {
+            if (!hasToken || decodedToken?.token !== token) {
                 throw new UnauthorizedError({ message: 'Token không hợp lệ hoặc đã hết hạn' })
             }
         } catch (error: any) {

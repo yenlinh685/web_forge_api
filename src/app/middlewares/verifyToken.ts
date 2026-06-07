@@ -10,7 +10,7 @@ const verifyToken = async (req: IRequest, res: any, next: NextFunction) => {
     try {
         const { access_token } = req.cookies
 
-        const tokenInvalid = await redisClient.get(`blacklist-${access_token}`)
+        const tokenInvalid = await redisClient.get(`blacklist_token:${access_token}`)
 
         if (tokenInvalid) {
             clearCookie({ res, cookies: ['access_token', 'refresh_token'], req })

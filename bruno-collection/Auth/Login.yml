@@ -8,13 +8,11 @@ http:
   url: "{{API_ENDPOINT}}/auth/login"
   body:
     type: json
-    data: "{\r
-
-      \    \"email\": \"tronghuanxxx@gmail.com\",\r
-
-      \    \"password\": \"password\"\r
-
-      }"
+    data: |-
+      {
+          "email": "tronghuanxxx@gmail.com",
+          "password": "huancanhcut"
+      }
   auth: inherit
 
 settings:

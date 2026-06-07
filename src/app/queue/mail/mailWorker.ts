@@ -6,7 +6,6 @@ import sendResetPasswordEmail from '~/app/helper/mail/sendResetPasswordEmail'
 import sendVerificationCode from '~/app/helper/mail/sendVerificationCode'
 import { ioRedis, redisClient } from '~/config/redis'
 import { QueueEnum } from '~/enum/queue'
-import { RedisKey } from '~/enum/redis'
 
 interface MailData {
     email: string
@@ -30,11 +29,11 @@ const mailWorker = new Worker(
                     const codeTtl = Number(process.env.VERIFY_AUTH_TTL)
 
                     await redisClient.set(
-                        `${RedisKey.FORGOT_PASSWORD_TOKEN}${email}`,
-                        JSON.stringify({
+                        `forgot_password_token:${email}`,
+                        {
                             token,
                             created_at: moment.tz(new Date(), 'Asia/Ho_Chi_Minh').format(),
-                        }),
+                        },
                         { EX: codeTtl },
                     )
 
@@ -49,15 +48,15 @@ const mailWorker = new Worker(
                     // 6 number
                     const resetCode = Math.floor(100000 + Math.random() * 900000)
 
-                    const hasCode = await redisClient.get(`${RedisKey.ACTIVATE_ACCOUNT}${email}`)
+                    const hasCode = await redisClient.get(`activate_account:${email}`)
 
                     if (hasCode) {
-                        await redisClient.del(`${RedisKey.ACTIVATE_ACCOUNT}${email}`)
+                        await redisClient.del(`activate_account:${email}`)
                     }
 
                     const codeTtl = Number(process.env.VERIFY_AUTH_TTL)
 
-                    await redisClient.set(`${RedisKey.ACTIVATE_ACCOUNT}${email}`, resetCode, { EX: codeTtl })
+                    await redisClient.set(`activate_account:${email}`, resetCode, { EX: codeTtl })
 
                     console.log(
                         `\x1b[33m [Mail Worker] Processing job ${job.id}: sending verification code to ${email} \x1b[0m`,
