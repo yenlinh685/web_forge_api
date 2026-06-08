@@ -10,7 +10,7 @@ const route = (app: Express) => {
     app.use('/api/auth', authRoute)
     app.use('/api/me', meRoute)
     app.use('/api/s3', s3Route)
-    app.use('/api/course', courseRoute)
+    app.use('/api/courses', courseRoute)
 
     app.all('*', (req: Request, res: Response) => {
         res.status(404).json({

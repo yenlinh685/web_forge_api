@@ -10,8 +10,7 @@ http:
     type: json
     data: |-
       [
-        { "folder": "avatars", "content_type": "image/jpeg" },
-        { "folder": "avatars", "content_type": "image/png" }
+        { "folder": "avatars", "content_type": "image/jpeg" }
       ]
   auth: inherit
 

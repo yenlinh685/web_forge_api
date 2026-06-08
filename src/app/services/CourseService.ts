@@ -13,6 +13,7 @@ class CourseService {
         level,
         upload_id,
         currentUserId,
+        slug,
     }: {
         title: string
         description: string
@@ -20,6 +21,7 @@ class CourseService {
         level: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'
         upload_id: string
         currentUserId: string
+        slug: string
     }) => {
         try {
             /**
@@ -68,7 +70,7 @@ class CourseService {
                 thumbnail_path: objectKey,
                 status: 'PUBLISHED',
                 sort_order: (lastCourse?.get('sort_order') || 0) + 10,
-                slug: slugify(title, { lower: true, locale: 'vi' }),
+                slug: slugify(slug, { lower: true, locale: 'vi', strict: true }),
             })
 
             return createdCourse

@@ -1,0 +1,30 @@
+info:
+  name: "[Auth][Admin] Create course"
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{API_ENDPOINT}}/courses"
+  body:
+    type: form-urlencoded
+    data:
+      - name: title
+        value: Khóa học lập trình ReactJS
+      - name: description
+        value: Mô tả, sau này sẽ là mô tả markdown
+      - name: slug
+        value: reactjs
+      - name: category_id
+        value: 019ea13b-c418-711a-b978-3f59e806dcbd
+      - name: level
+        value: BEGINNER
+      - name: upload_id
+        value: 28b1d70b-6bf9-48d8-9964-f5de575bc8ff
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
