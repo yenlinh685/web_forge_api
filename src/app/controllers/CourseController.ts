@@ -1,6 +1,6 @@
 import { NextFunction, Response } from 'express'
 
-import { responseData } from '../response/response'
+import { responseData } from '../schemas/response'
 import CourseService from '../services/CourseService'
 import { CreateCourseRequest } from '../validators/api/courseSchema'
 

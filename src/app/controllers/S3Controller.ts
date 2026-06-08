@@ -1,6 +1,6 @@
 import { NextFunction, Response } from 'express'
 
-import { responseData } from '../response/response'
+import { responseData } from '../schemas/response'
 import S3Service from '../services/S3Service'
 import { GetS3PresignedUrlRequest } from '../validators/api/s3Schema'
 

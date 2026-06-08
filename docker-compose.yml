@@ -2,6 +2,7 @@ services:
     db:
         image: mariadb:10.11
         container_name: h-nine-n-mariadb
+        restart: always
         environment:
             MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
             MARIADB_DATABASE: ${DB_NAME}
@@ -24,6 +25,7 @@ services:
     redis:
         image: redis:6-alpine
         container_name: h-nine-n-redis
+        restart: always
         ports:
             - '6379:6379'
         volumes:
