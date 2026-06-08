@@ -45,7 +45,7 @@ module.exports = {
             sort_order: {
                 type: Sequelize.INTEGER,
                 allowNull: false,
-                defaultValue: 999,
+                defaultValue: 1,
             },
             slug: {
                 type: Sequelize.STRING(255),

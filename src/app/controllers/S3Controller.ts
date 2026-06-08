@@ -7,22 +7,16 @@ import { GetS3PresignedUrlRequest } from '../validators/api/s3Schema'
 class S3Controller {
     getUploadPresignedUrl = async (req: GetS3PresignedUrlRequest, res: Response, next: NextFunction) => {
         try {
-            const { folder, content_type } = req.body
+            const files = req.body
 
             const decoded = req.decoded
 
-            const { presigned_url, upload_id } = await S3Service.getUploadPresignedUrl({
-                folder,
-                contentType: content_type,
+            const presignedUrls = await S3Service.getUploadPresignedUrl({
+                files,
                 currentUserId: decoded.sub,
             })
 
-            res.json(
-                responseData({
-                    presigned_url,
-                    upload_id,
-                }),
-            )
+            res.status(201).json(responseData(presignedUrls))
         } catch (error) {
             return next(error)
         }

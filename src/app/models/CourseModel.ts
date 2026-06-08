@@ -8,6 +8,7 @@ class Course extends Model<InferAttributes<Course>, InferCreationAttributes<Cour
     declare id: CreationOptional<string>
     declare category_id: string | null
     declare level: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'
+    declare title: string
     declare description: string
     declare thumbnail_path: string | null
     declare thumbnail_url: string | null
@@ -44,6 +45,11 @@ Course.init(
         level: {
             type: DataTypes.ENUM('BEGINNER', 'INTERMEDIATE', 'ADVANCED'),
             allowNull: false,
+        },
+        title: {
+            type: DataTypes.STRING(255),
+            allowNull: false,
+            unique: true,
         },
         description: {
             type: DataTypes.TEXT,

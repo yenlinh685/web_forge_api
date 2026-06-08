@@ -60,8 +60,6 @@ const verifyToken = async (req: IRequest, res: any, next: NextFunction) => {
             }
         }
     } catch (e) {
-        console.log(e)
-
         clearCookie({ res, cookies: ['access_token', 'refresh_token'], req })
 
         return res.status(401).json({

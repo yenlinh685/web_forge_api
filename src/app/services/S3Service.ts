@@ -10,12 +10,10 @@ import handleServiceError from '~/utils/handleServiceError'
 
 class S3Service {
     getUploadPresignedUrl = async ({
-        folder,
-        contentType,
+        files,
         currentUserId,
     }: {
-        folder: S3Folder
-        contentType: S3ContentType
+        files: { folder: S3Folder; content_type: S3ContentType }[]
         currentUserId: string
     }) => {
         const extMap: Record<S3ContentType, string> = {
@@ -26,35 +24,39 @@ class S3Service {
             'image/gif': 'gif',
         }
 
-        const ext = extMap[contentType]
-        const key = `${folder}/${crypto.randomUUID()}.${ext}`
-
         try {
-            const putPresignedUrl = await getSignedUrl(
-                s3,
-                new PutObjectCommand({
-                    Bucket: process.env.S3_BUCKET_NAME,
-                    Key: key,
-                    ContentType: contentType,
-                }),
-                { expiresIn: Number(process.env.S3_PRESIGNED_URL_EXP) },
-            )
+            const promises = files.map(async ({ folder, content_type }) => {
+                const ext = extMap[content_type]
+                const key = `${folder}/${currentUserId}-${crypto.randomUUID()}.${ext}`
 
-            const uploadId = crypto.randomUUID()
+                const putPresignedUrl = await getSignedUrl(
+                    s3,
+                    new PutObjectCommand({
+                        Bucket: process.env.S3_BUCKET_NAME,
+                        Key: key,
+                        ContentType: content_type,
+                    }),
+                    { expiresIn: Number(process.env.S3_PRESIGNED_URL_EXP) },
+                )
 
-            redisClient.set(
-                `s3_upload_id:${uploadId}`,
-                {
-                    user_id: currentUserId,
-                    object_key: key,
-                },
-                { EX: Number(process.env.S3_PRESIGNED_URL_EXP) },
-            )
+                const uploadId = crypto.randomUUID()
 
-            return {
-                presigned_url: putPresignedUrl,
-                upload_id: uploadId,
-            }
+                redisClient.set(
+                    `s3_upload_id:${uploadId}`,
+                    {
+                        user_id: currentUserId,
+                        object_key: key,
+                    },
+                    { EX: Number(process.env.S3_PRESIGNED_URL_EXP) },
+                )
+
+                return {
+                    presigned_url: putPresignedUrl,
+                    upload_id: uploadId,
+                }
+            })
+
+            return Promise.all(promises)
         } catch (error) {
             return handleServiceError(error)
         }

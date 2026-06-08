@@ -7,12 +7,12 @@ http:
   method: POST
   url: "{{API_ENDPOINT}}/s3/presigned-url/upload"
   body:
-    type: form-urlencoded
-    data:
-      - name: folder
-        value: avatars
-      - name: content_type
-        value: image/jpg
+    type: json
+    data: |-
+      [
+        { "folder": "avatars", "content_type": "image/jpeg" },
+        { "folder": "avatars", "content_type": "image/png" }
+      ]
   auth: inherit
 
 settings:

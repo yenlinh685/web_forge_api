@@ -12,7 +12,6 @@ import createToken from '../utils/createToken'
 import hashValue from '../utils/hashValue'
 import { sequelize } from '~/config/database'
 import { redisClient } from '~/config/redis'
-import { RedisKey } from '~/enum/redis'
 import { UserRole } from '~/types/user.type'
 import handleServiceError from '~/utils/handleServiceError'
 
