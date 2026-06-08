@@ -3,20 +3,28 @@ import { v7 as uuidv7 } from 'uuid'
 
 import { sequelize } from '../../config/database'
 import { resolveStorageUrl } from './helpers/resolveStorageUrl'
+import { CourseLevel, CourseStatus } from '~/types/course.type'
 
 class Course extends Model<InferAttributes<Course>, InferCreationAttributes<Course>> {
     declare id: CreationOptional<string>
     declare category_id: string | null
-    declare level: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'
+    declare level: CourseLevel
     declare title: string
     declare description: string
     declare thumbnail_path: string | null
-    declare thumbnail_url: string | null
-    declare status: CreationOptional<'PUBLISHED' | 'ARCHIVED'>
+    declare status: CreationOptional<CourseStatus>
     declare sort_order: CreationOptional<number>
     declare slug: string
+    declare tag: string
+    declare student_count: CreationOptional<number>
     declare created_at?: Date
     declare updated_at?: Date
+
+    /**
+     * Virtual field
+     */
+    declare thumbnail_url: string | null
+    declare is_joined?: boolean
 
     static associate(models: any) {
         this.belongsTo(models.CourseCategory, { foreignKey: 'category_id' })
@@ -81,11 +89,40 @@ Course.init(
             allowNull: false,
             unique: true,
         },
+        tag: {
+            type: DataTypes.STRING(50),
+            allowNull: false,
+        },
+        student_count: {
+            type: DataTypes.INTEGER,
+            allowNull: false,
+            defaultValue: 0,
+        },
     },
     {
         tableName: 'courses',
         sequelize,
+        defaultScope: {
+            where: {
+                status: 'PUBLISHED',
+            },
+        },
     },
 )
+
+Course.prototype.toJSON = function () {
+    const data = this.get({ plain: true })
+
+    if (data.thumbnail_path) {
+        // @ts-expect-error - thumbnail_path not response to client
+        delete data.thumbnail_path
+    }
+
+    if ('is_joined' in data) {
+        data.is_joined = Boolean(data.is_joined)
+    }
+
+    return data
+}
 
 export default Course

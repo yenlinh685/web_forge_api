@@ -4,10 +4,11 @@ import CourseController from '~/app/controllers/CourseController'
 import { validate } from '~/app/middlewares/validate'
 import VerifyAdmin from '~/app/middlewares/verifyAdmin'
 import verifyToken from '~/app/middlewares/verifyToken'
-import { createCourseSchema } from '~/app/validators/api/courseSchema'
+import { createCourseSchema, getCoursesSchema } from '~/app/validators/api/courseSchema'
 
 const router = express.Router()
 
+router.get('/', validate(getCoursesSchema), CourseController.getCourses)
 router.post('/', verifyToken, VerifyAdmin, validate(createCourseSchema), CourseController.createCourse)
 
 export default router

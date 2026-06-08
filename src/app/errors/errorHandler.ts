@@ -74,6 +74,18 @@ const errorHandler = (err: CustomError, req: Request, res: Response, next: NextF
         logger.error(buildLogMessage(req, res, err))
     }
 
+    // handle if error is token expired
+    if (err instanceof jwt.JsonWebTokenError) {
+        if (err.name === 'TokenExpiredError') {
+            res.status(401).set('x-refresh-token-required', 'true').json({
+                error: 'Failed to authenticate because of expired token.',
+                code: 'TOKEN_EXPIRED',
+            })
+
+            return
+        }
+    }
+
     res.status(err.statusCode).json({
         status_code: err.statusCode,
         message:
