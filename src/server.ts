@@ -76,6 +76,10 @@ if (process.env.NODE_ENV === 'development') {
 // so that we can get the correct protocol and host from the request
 app.set('trust proxy', 1)
 
+app.get('/api/health', (req, res) => {
+    res.json({ message: 'System is healthy.' })
+})
+
 route(app)
 
 const io = SocketConfig.init(server, allowedOrigins)
