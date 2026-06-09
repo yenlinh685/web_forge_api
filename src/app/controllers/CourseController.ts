@@ -1,8 +1,8 @@
 import { NextFunction, Response } from 'express'
 
+import decodedToken from '../../utils/decodedToken'
 import { responseData, responsePagination } from '../schemas/response'
 import CourseService from '../services/CourseService'
-import decodedToken from '../utils/decodedToken'
 import { CreateCourseRequest, GetCoursesRequest } from '../validators/api/courseSchema'
 
 class CourseController {

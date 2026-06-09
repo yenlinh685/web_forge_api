@@ -2,8 +2,8 @@ import { Job, Worker } from 'bullmq'
 import { randomBytes } from 'crypto'
 import moment from 'moment'
 
-import sendResetPasswordEmail from '~/app/helper/mail/sendResetPasswordEmail'
-import sendVerificationCode from '~/app/helper/mail/sendVerificationCode'
+import sendResetPasswordEmail from '~/helper/mail/sendResetPasswordEmail'
+import sendVerificationCode from '~/helper/mail/sendVerificationCode'
 import { ioRedis, redisClient } from '~/config/redis'
 import { QueueEnum } from '~/enum/queue'
 

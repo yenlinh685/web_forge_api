@@ -1,8 +1,8 @@
 import { NextFunction, Response } from 'express'
 
+import { clearCookie } from '../../utils/cookiesManager'
 import { NotFoundError } from '../errors/errors'
 import UserService from '../services/UserService'
-import { clearCookie } from '../utils/cookiesManager'
 import { IRequest } from '~/type'
 
 class MeController {

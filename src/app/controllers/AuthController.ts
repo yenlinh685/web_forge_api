@@ -1,9 +1,9 @@
 import { NextFunction, Request, Response } from 'express'
 
+import { clearCookie, setCookie } from '../../utils/cookiesManager'
 import { BadRequestError, NotFoundError } from '../errors/errors'
 import { RefreshToken } from '../models'
 import AuthService from '../services/AuthService'
-import { clearCookie, setCookie } from '../utils/cookiesManager'
 import {
     LoginRequest,
     LoginWithTokenRequest,
