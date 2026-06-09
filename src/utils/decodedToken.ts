@@ -1,14 +1,6 @@
 import jwt from 'jsonwebtoken'
 
-import { UserRole } from '~/types/user.type'
-
-export interface JwtPayload {
-    sub: string
-    role: UserRole
-    jti: string
-    iat: number
-    exp: number
-}
+import { JwtPayload } from '~/type'
 
 const decodedToken = ({ token }: { token: string }): JwtPayload | null => {
     try {

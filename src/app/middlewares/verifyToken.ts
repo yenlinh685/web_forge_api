@@ -4,8 +4,7 @@ import jwt from 'jsonwebtoken'
 import { clearCookie } from '../../utils/cookiesManager'
 import { User } from '../models'
 import redisClient from '~/config/redis/redisClient'
-import { IRequest } from '~/type'
-import { JwtPayload } from '~/utils/decodedToken'
+import { IRequest, JwtPayload } from '~/type'
 
 const verifyToken = async (req: IRequest, res: any, next: NextFunction) => {
     try {
