@@ -18,7 +18,6 @@ import {
     verifyForgotPasswordTokenSchema,
 } from '../app/validators/api/authSchema'
 import { TooManyRequestsError } from '~/app/errors/errors'
-import verifyToken from '~/app/middlewares/verifyToken'
 import { ioRedis } from '~/config/redis'
 
 const limiter = rateLimit({

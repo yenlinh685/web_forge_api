@@ -12,5 +12,5 @@ export interface JwtPayload {
 }
 
 export interface IRequest extends Request {
-    decoded: JwtPayload
+    decoded?: JwtPayload
 }
