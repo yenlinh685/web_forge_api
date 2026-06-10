@@ -42,7 +42,7 @@ const verifyToken = async (req: IRequest, res: any, next: NextFunction) => {
             next()
         } catch (error) {
             if (error instanceof jwt.JsonWebTokenError) {
-                if (error.name !== 'TokenExpiredError') {
+                if (error.name === 'TokenExpiredError') {
                     return res.status(401).set('x-refresh-token-required', 'true').json({
                         error: 'Failed to authenticate because of expired token.',
                         code: 'TOKEN_EXPIRED',

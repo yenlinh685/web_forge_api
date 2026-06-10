@@ -25,7 +25,7 @@ class User extends Model<InferAttributes<User>, InferCreationAttributes<User>> {
     declare updated_at?: Date
 
     static associate(models: any) {
-        this.hasMany(models.RefreshToken, { foreignKey: 'user_id' })
+        this.hasMany(models.RefreshToken, { foreignKey: 'user_id', as: 'refresh_tokens' })
     }
 }
 

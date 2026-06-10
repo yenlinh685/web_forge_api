@@ -27,8 +27,8 @@ class Course extends Model<InferAttributes<Course>, InferCreationAttributes<Cour
     declare is_joined?: boolean
 
     static associate(models: any) {
-        this.belongsTo(models.CourseCategory, { foreignKey: 'category_id' })
-        this.hasMany(models.UserCourse, { foreignKey: 'course_id' })
+        this.belongsTo(models.CourseCategory, { foreignKey: 'category_id', as: 'category' })
+        this.hasMany(models.UserCourse, { foreignKey: 'course_id', as: 'user_courses' })
     }
 }
 

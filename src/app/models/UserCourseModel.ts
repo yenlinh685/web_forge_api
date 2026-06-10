@@ -13,8 +13,8 @@ class UserCourse extends Model<InferAttributes<UserCourse>, InferCreationAttribu
     declare updated_at?: Date
 
     static associate(models: any) {
-        this.belongsTo(models.User, { foreignKey: 'user_id' })
-        this.belongsTo(models.Course, { foreignKey: 'course_id' })
+        this.belongsTo(models.User, { foreignKey: 'user_id', as: 'user' })
+        this.belongsTo(models.Course, { foreignKey: 'course_id', as: 'course' })
     }
 }
 

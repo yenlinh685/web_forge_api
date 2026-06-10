@@ -11,7 +11,7 @@ class CourseCategory extends Model<InferAttributes<CourseCategory>, InferCreatio
     declare updated_at?: Date
 
     static associate(models: any) {
-        this.hasMany(models.Course, { foreignKey: 'category_id' })
+        this.hasMany(models.Course, { foreignKey: 'category_id', as: 'courses' })
     }
 }
 

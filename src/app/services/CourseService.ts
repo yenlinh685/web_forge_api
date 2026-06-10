@@ -142,6 +142,12 @@ class CourseService {
                         ],
                     ],
                 },
+                include: [
+                    {
+                        model: CourseCategory,
+                        as: 'category',
+                    },
+                ],
                 where: pickBy(
                     {
                         level,

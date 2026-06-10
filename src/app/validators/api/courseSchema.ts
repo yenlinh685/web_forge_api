@@ -24,9 +24,11 @@ export const getCoursesSchema = z.object({
             .boolean({ error: 'Giá trị trending không hợp lệ, vui lòng nhập true hoặc false' })
             .optional()
             .transform(String),
-        level: z.enum(COURSE_LEVELS, {
-            error: `Cấp độ không hợp lệ, chỉ chấp nhận: ${COURSE_LEVELS.join(', ')}`,
-        }),
+        level: z
+            .enum(COURSE_LEVELS, {
+                error: `Cấp độ không hợp lệ, chỉ chấp nhận: ${COURSE_LEVELS.join(', ')}`,
+            })
+            .optional(),
         category_id: z.uuidv7({ error: 'Mã danh mục không hợp lệ, phải là UUIDV7' }).optional(),
     }),
 })

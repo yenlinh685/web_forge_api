@@ -70,10 +70,6 @@ const errorHandler = (err: CustomError, req: Request, res: Response, next: NextF
     err.status = err.status || 'error'
     err.error = err.error || {}
 
-    if (err.statusCode.toString().startsWith('5')) {
-        logger.error(buildLogMessage(req, res, err))
-    }
-
     // handle if error is token expired
     if (err instanceof jwt.JsonWebTokenError) {
         if (err.name === 'TokenExpiredError') {
@@ -84,6 +80,10 @@ const errorHandler = (err: CustomError, req: Request, res: Response, next: NextF
 
             return
         }
+    }
+
+    if (err.statusCode.toString().startsWith('5')) {
+        logger.error(buildLogMessage(req, res, err))
     }
 
     res.status(err.statusCode).json({

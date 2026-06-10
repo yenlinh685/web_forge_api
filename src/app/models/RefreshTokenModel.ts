@@ -11,7 +11,7 @@ class RefreshToken extends Model<InferAttributes<RefreshToken>, InferCreationAtt
     declare updated_at?: Date
 
     static associate(models: any) {
-        this.belongsTo(models.User, { foreignKey: 'user_id' })
+        this.belongsTo(models.User, { foreignKey: 'user_id', as: 'user' })
     }
 }
 
