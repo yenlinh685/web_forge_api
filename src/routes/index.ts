@@ -4,6 +4,7 @@ import authRoute from './auth'
 import courseRoute from './course'
 import meRoute from './me'
 import s3Route from './s3'
+import searchRoute from './search'
 import errorHandler from '~/app/errors/errorHandler'
 
 const route = (app: Express) => {
@@ -11,6 +12,7 @@ const route = (app: Express) => {
     app.use('/api/me', meRoute)
     app.use('/api/s3', s3Route)
     app.use('/api/courses', courseRoute)
+    app.use('/api/search', searchRoute)
 
     app.all('*', (req: Request, res: Response) => {
         res.status(404).json({
