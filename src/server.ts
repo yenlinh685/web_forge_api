@@ -1,7 +1,6 @@
 import cookieParser from 'cookie-parser'
 import cors from 'cors'
 import express from 'express'
-import admin from 'firebase-admin'
 import http from 'http'
 import morgan from 'morgan'
 
@@ -10,6 +9,8 @@ import setupGlobalErrorHandling from './app/errors/globalError'
 import SocketConfig from './config/socket/index'
 import setupSocketConnection from './socket'
 setupGlobalErrorHandling()
+
+import { cert, initializeApp } from 'firebase-admin'
 
 import 'express-async-errors'
 import './app/queue'
@@ -42,8 +43,12 @@ const corsOptions: cors.CorsOptions = {
 
 app.use(cors(corsOptions))
 
-admin.initializeApp({
-    credential: admin.credential.cert(serviceAccount as admin.ServiceAccount),
+initializeApp({
+    credential: cert({
+        projectId: process.env.FIREBASE_PROJECT_ID,
+        clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+        privateKey: process.env.FIREBASE_PRIVATE_KEY,
+    }),
 })
 
 // connect to db

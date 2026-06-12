@@ -5,15 +5,14 @@ info:
 
 http:
   method: GET
-  url: "{{API_ENDPOINT}}/notifications?limit=1"
+  url: "{{API_ENDPOINT}}/notifications?limit=1&cursor="
   params:
     - name: limit
       value: "1"
       type: query
     - name: cursor
-      value: eyJsYXN0X2lkIjoiMDE5ZWJiMTctM2JlYy03YWEwLWJiZDUtOWI5YjNjYTI2OWE3In0
+      value: ""
       type: query
-      disabled: true
   auth: inherit
 
 settings:

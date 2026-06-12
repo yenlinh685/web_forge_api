@@ -1,5 +1,6 @@
 import bcrypt from 'bcrypt'
 import admin from 'firebase-admin'
+import { getAuth } from 'firebase-admin/auth'
 import jwt, { JwtPayload } from 'jsonwebtoken'
 import moment from 'moment-timezone'
 import { QueryTypes } from 'sequelize'
@@ -198,22 +199,24 @@ class AuthServices {
 
     loginWithToken = async ({ token }: { token: string }) => {
         try {
-            const decodedToken = await admin.auth().verifyIdToken(token)
+            const decodedToken = await getAuth().verifyIdToken(token)
 
             const {
-                email: tokenEmail,
                 name,
-                picture,
                 firebase: { sign_in_provider },
             } = decodedToken
 
-            let email = tokenEmail
+            const firebaseUser = await getAuth().getUser(decodedToken.uid)
 
-            if (sign_in_provider === 'github.com' && !email) {
-                const firebaseUser = await admin.auth().getUser(decodedToken.uid)
+            console.log(firebaseUser)
 
-                email = firebaseUser.providerData[0].email
+            let { picture } = decodedToken
+
+            if (sign_in_provider === 'github.com') {
+                picture = firebaseUser.photoURL
             }
+
+            const email = firebaseUser.providerData[0].email
 
             if (!email) {
                 throw new BadRequestError({ message: 'Không thể lấy email từ firebase' })
