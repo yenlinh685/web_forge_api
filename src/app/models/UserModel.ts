@@ -26,6 +26,8 @@ class User extends Model<InferAttributes<User>, InferCreationAttributes<User>> {
 
     static associate(models: any) {
         this.hasMany(models.RefreshToken, { foreignKey: 'user_id', as: 'refresh_tokens' })
+        this.hasMany(models.Notification, { foreignKey: 'actor_id', as: 'sent_notifications' })
+        this.hasMany(models.NotificationRecipient, { foreignKey: 'recipient_id', as: 'received_notifications' })
     }
 }
 
@@ -72,12 +74,15 @@ User.init(
             type: DataTypes.STRING,
             allowNull: false,
             defaultValue: '',
+            get() {
+                return undefined // hide avatar_path to client (if you want to get it, use .getDataValue('avatar_path'))
+            },
         },
         avatar_url: {
             type: DataTypes.VIRTUAL,
             allowNull: true,
             get() {
-                return resolveStorageUrl(this.avatar_path)
+                return resolveStorageUrl(this.getDataValue('avatar_path'))
             },
         },
 
@@ -125,6 +130,9 @@ User.init(
         sign_in_provider: {
             type: DataTypes.ENUM('email', 'google.com', 'github.com'),
             allowNull: false,
+            get() {
+                return undefined // hide sign_in_provider to client (if you want to get it, use .getDataValue('sign_in_provider'))
+            },
         },
     },
     {
@@ -149,21 +157,5 @@ User.init(
         },
     },
 )
-
-User.prototype.toJSON = function () {
-    const data = this.get({ plain: true })
-
-    if (data.avatar_path) {
-        // @ts-expect-error - avatar_path not response to client
-        delete data.avatar_path
-    }
-
-    if (data.sign_in_provider) {
-        // @ts-expect-error - sign_in_provider not response to client
-        delete data.sign_in_provider
-    }
-
-    return data
-}
 
 export default User

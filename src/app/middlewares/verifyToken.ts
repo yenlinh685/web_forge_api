@@ -16,7 +16,7 @@ const verifyToken = async (req: IRequest, res: any, next: NextFunction) => {
             clearCookie({ res, cookies: ['access_token', 'refresh_token'], req })
 
             return res.status(401).json({
-                message: 'Failed to authenticate because of bad credentials or an invalid authorization header.',
+                message: ' Xác thực thất bại do thông tin đăng nhập sai hoặc cookies xác thực không hợp lệ',
                 status: 401,
             })
         }
@@ -39,19 +39,28 @@ const verifyToken = async (req: IRequest, res: any, next: NextFunction) => {
                 })
             }
 
+            if (!user?.is_active) {
+                clearCookie({ res, cookies: ['access_token', 'refresh_token'], req })
+
+                return res.status(403).json({
+                    message: 'Tài khoản của bạn chưa xác thực. Vui lòng xác thực tài khoản.',
+                    status: 401,
+                })
+            }
+
             next()
         } catch (error) {
             if (error instanceof jwt.JsonWebTokenError) {
                 if (error.name === 'TokenExpiredError') {
                     return res.status(401).set('x-refresh-token-required', 'true').json({
-                        error: 'Failed to authenticate because of expired token.',
+                        error: 'Xác thực thất bại do token hết hạn.',
                         code: 'TOKEN_EXPIRED',
                     })
                 } else {
                     clearCookie({ res, cookies: ['access_token', 'refresh_token'], req })
 
                     return res.status(401).json({
-                        error: 'Failed to authenticate because of bad credentials or an invalid authorization header.',
+                        error: 'Xác thực thất bại do thông tin đăng nhập sai hoặc cookies xác thực không hợp lệ',
                         code: 'TOKEN_VERIFICATION_FAILED',
                     })
                 }

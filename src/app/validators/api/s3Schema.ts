@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { TypedRequest } from '~/types/request.type'
+import { TypedRequest } from '~/app/validators/types/request.type'
 import { S3_CONTENT_TYPES, S3_FOLDERS } from '~/types/s3.type'
 
 const fileSchema = z.object({

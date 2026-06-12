@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
-import { TypedRequest } from '~/types/request.type'
+import { TypedRequest } from '~/app/validators/types/request.type'
+import { decodeCursor } from '~/utils/cursor'
 
 export const emailSchema = z.email('Email không hợp lệ')
 
@@ -21,12 +22,43 @@ export const idSchema = z.object({
     }),
 })
 
-export const uuidSchema = z.object({
-    params: z.object({
-        uuid: z.uuidv4(),
-    }),
+export const cursorField = <T extends z.ZodTypeAny>(cursorSchema: T) =>
+    z
+        .base64url({ error: 'cursor must be a valid base64url string' })
+        .superRefine((val, ctx) => {
+            const addInvalidError = () =>
+                ctx.addIssue({
+                    code: 'custom',
+                    message: 'cursor must be a valid base64url string',
+                })
+
+            try {
+                const decoded = decodeCursor(val)
+
+                if (typeof decoded !== 'object' || decoded === null || Array.isArray(decoded)) {
+                    return addInvalidError()
+                }
+
+                const result = cursorSchema.safeParse(decoded)
+
+                if (!result.success) {
+                    result.error.issues.forEach((issue) => {
+                        ctx.addIssue({
+                            code: 'custom',
+                            message: issue.message,
+                            path: issue.path,
+                        })
+                    })
+                }
+            } catch {
+                addInvalidError()
+            }
+        })
+        .optional()
+
+export const lastIdSchema = z.object({
+    last_id: z.uuidv7({ error: 'last_id phải là uuidv7' }),
 })
 
 export type PaginationRequest = TypedRequest<any, any, z.infer<typeof paginationSchema>['query']>
 export type IdRequest = TypedRequest<any, z.infer<typeof idSchema>['params']>
-export type UuidRequest = TypedRequest<any, z.infer<typeof uuidSchema>['params']>

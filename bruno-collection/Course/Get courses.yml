@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: "{{API_ENDPOINT}}/courses?page=1&per_page=10&level=&trending=true&category_id=abcdef"
+  url: "{{API_ENDPOINT}}/courses?page=1&per_page=10&trending=true"
   params:
     - name: page
       value: "1"
@@ -16,12 +16,14 @@ http:
     - name: level
       value: ""
       type: query
+      disabled: true
     - name: trending
       value: "true"
       type: query
     - name: category_id
       value: abcdef
       type: query
+      disabled: true
   auth: inherit
 
 settings:

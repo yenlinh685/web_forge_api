@@ -5,11 +5,11 @@ import moment from 'moment-timezone'
 import { QueryTypes } from 'sequelize'
 import { v4 as uuidv4 } from 'uuid'
 
+import createToken from '../../utils/createToken'
+import hashValue from '../../utils/hashValue'
 import { BadRequestError, ConflictError, TooManyRequestsError, UnauthorizedError } from '../errors/errors'
 import { RefreshToken, User } from '../models'
 import { addMailJob } from '../queue/mail'
-import createToken from '../../utils/createToken'
-import hashValue from '../../utils/hashValue'
 import { sequelize } from '~/config/database'
 import { redisClient } from '~/config/redis'
 import { UserRole } from '~/types/user.type'
@@ -225,9 +225,9 @@ class AuthServices {
                 },
             })
 
-            if (hasUser && hasUser.sign_in_provider !== sign_in_provider) {
+            if (hasUser && hasUser.getDataValue('sign_in_provider') !== sign_in_provider) {
                 throw new ConflictError({
-                    message: `Tài khoản này đã được sử dụng với provider ${hasUser.sign_in_provider}`,
+                    message: `Tài khoản này đã được sử dụng với provider ${hasUser.getDataValue('sign_in_provider')}`,
                 })
             }
 

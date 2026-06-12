@@ -66,12 +66,15 @@ Course.init(
         thumbnail_path: {
             type: DataTypes.STRING(255),
             allowNull: true,
+            get() {
+                return undefined // hide thumbnail_path to client (if you want to get it, use .getDataValue('thumbnail_path'))
+            },
         },
         thumbnail_url: {
             type: DataTypes.VIRTUAL,
             allowNull: true,
             get() {
-                return resolveStorageUrl(this.thumbnail_path)
+                return resolveStorageUrl(this.getDataValue('thumbnail_path'))
             },
         },
         status: {
@@ -98,6 +101,19 @@ Course.init(
             allowNull: false,
             defaultValue: 0,
         },
+
+        // Virtual fields
+        is_joined: {
+            type: DataTypes.VIRTUAL,
+            allowNull: true,
+            get() {
+                if (this.getDataValue('is_joined') === undefined) {
+                    return undefined // no return to client if no result from query
+                }
+
+                return Boolean(this.getDataValue('is_joined'))
+            },
+        },
     },
     {
         tableName: 'courses',
@@ -109,20 +125,5 @@ Course.init(
         },
     },
 )
-
-Course.prototype.toJSON = function () {
-    const data = this.get({ plain: true })
-
-    if (data.thumbnail_path) {
-        // @ts-expect-error - thumbnail_path not response to client
-        delete data.thumbnail_path
-    }
-
-    if ('is_joined' in data) {
-        data.is_joined = Boolean(data.is_joined)
-    }
-
-    return data
-}
 
 export default Course

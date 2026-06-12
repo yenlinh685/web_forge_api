@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { paginationSchema } from './commonSchema'
 import { COURSE_LEVELS } from '~/types/course.type'
-import { TypedRequest } from '~/types/request.type'
+import { TypedRequest } from '~/app/validators/types/request.type'
 
 export const createCourseSchema = z.object({
     body: z.object({

@@ -74,7 +74,7 @@ const errorHandler = (err: CustomError, req: Request, res: Response, next: NextF
     if (err instanceof jwt.JsonWebTokenError) {
         if (err.name === 'TokenExpiredError') {
             res.status(401).set('x-refresh-token-required', 'true').json({
-                error: 'Failed to authenticate because of expired token.',
+                error: 'Xác thực thất bại do token đã hết hạn.',
                 code: 'TOKEN_EXPIRED',
             })
 

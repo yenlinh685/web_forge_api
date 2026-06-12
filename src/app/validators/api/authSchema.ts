@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { emailSchema } from './commonSchema'
-import { TypedRequest } from '~/types/request.type'
+import { TypedRequest } from '~/app/validators/types/request.type'
 
 const passwordSchema = z.string().min(6, 'Mật khẩu phải chứa ít nhất 6 ký tự')
 

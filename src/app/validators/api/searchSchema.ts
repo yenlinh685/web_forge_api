@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { TypedRequest } from '~/types/request.type'
+import { TypedRequest } from '~/app/validators/types/request.type'
 
 export const searchSchema = z.object({
     query: z.object({
