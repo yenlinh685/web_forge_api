@@ -10,7 +10,7 @@ const raw = createClient({
     socket: { reconnectStrategy: false },
 })
     .on('error', (err) => console.error('Redis error', err))
-    .on('connect', () => console.log('Redis connected'))
+    .on('connect', () => console.log('\x1b[36m%s\x1b[0m', '==>>>>>Connect to Redis successfully!!!'))
 
 const redisClient = {
     async get<K extends RedisKey>(key: RedisPrefix<K>): Promise<RedisSchema[K] | null> {

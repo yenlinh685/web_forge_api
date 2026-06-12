@@ -9,12 +9,19 @@ class SearchService {
                 Course.findAll({
                     where: sequelize.literal(`MATCH(title) AGAINST(${sequelize.escape(q + '*')} IN BOOLEAN MODE)`),
                     limit: 5,
-                    logging: console.log,
                 }),
             ])
 
             return {
-                courses,
+                courses: courses.map((course) => {
+                    return {
+                        id: course.get('id'),
+                        name: course.get('title'),
+                        description: course.get('description'),
+                        type: 'courses',
+                        image_url: course.get('thumbnail_url'),
+                    }
+                }),
             }
         } catch (error) {
             return handleServiceError(error)
