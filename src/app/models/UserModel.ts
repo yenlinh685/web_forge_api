@@ -75,7 +75,9 @@ User.init(
             allowNull: false,
             defaultValue: '',
             get() {
-                return undefined // hide avatar_path to client (if you want to get it, use .getDataValue('avatar_path'))
+                // Hide avatar_path from serialized output.
+                // Use getDataValue('avatar_path') to access the raw value.
+                return undefined
             },
         },
         avatar_url: {
@@ -131,7 +133,9 @@ User.init(
             type: DataTypes.ENUM('email', 'google.com', 'github.com'),
             allowNull: false,
             get() {
-                return undefined // hide sign_in_provider to client (if you want to get it, use .getDataValue('sign_in_provider'))
+                // Hide sign_in_provider from serialized output.
+                // Use getDataValue('sign_in_provider') to access the raw value.
+                return undefined
             },
         },
     },

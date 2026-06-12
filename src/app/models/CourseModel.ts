@@ -67,7 +67,9 @@ Course.init(
             type: DataTypes.STRING(255),
             allowNull: true,
             get() {
-                return undefined // hide thumbnail_path to client (if you want to get it, use .getDataValue('thumbnail_path'))
+                // Hide thumbnail_path from serialized output.
+                // Use getDataValue('thumbnail_path') to access the raw value.
+                return undefined
             },
         },
         thumbnail_url: {
@@ -108,7 +110,7 @@ Course.init(
             allowNull: true,
             get() {
                 if (this.getDataValue('is_joined') === undefined) {
-                    return undefined // no return to client if no result from query
+                    return undefined // Do not expose the field if it was not selected in the query.
                 }
 
                 return Boolean(this.getDataValue('is_joined'))
