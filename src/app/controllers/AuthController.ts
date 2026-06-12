@@ -113,23 +113,9 @@ class AuthController {
         try {
             const { token } = req.body
 
-            const {
-                token: accessToken,
-                refreshToken,
-                user,
-                auth_challenge_id,
-            } = await AuthService.loginWithToken({ token })
+            const { token: accessToken, refreshToken, user } = await AuthService.loginWithToken({ token })
 
-            if (auth_challenge_id) {
-                res.status(200).json({
-                    data: user,
-                    meta: {
-                        auth_challenge_id,
-                    },
-                })
-            } else {
-                this.sendToClient({ res, user, token: accessToken, refreshToken, req })
-            }
+            this.sendToClient({ res, user, token: accessToken, refreshToken, req })
         } catch (error) {
             return next(error)
         }

@@ -1,9 +1,9 @@
 import bcrypt from 'bcrypt'
-import admin from 'firebase-admin'
 import { getAuth } from 'firebase-admin/auth'
 import jwt, { JwtPayload } from 'jsonwebtoken'
 import moment from 'moment-timezone'
 import { QueryTypes } from 'sequelize'
+import { Op } from 'sequelize'
 import { v4 as uuidv4 } from 'uuid'
 
 import createToken from '../../utils/createToken'
@@ -202,78 +202,92 @@ class AuthServices {
             const decodedToken = await getAuth().verifyIdToken(token)
 
             const {
-                name,
                 firebase: { sign_in_provider },
             } = decodedToken
 
-            const firebaseUser = await getAuth().getUser(decodedToken.uid)
+            const {
+                photoURL,
+                displayName,
+                uid,
+                providerData: [{ email }],
+            } = await getAuth().getUser(decodedToken.uid)
 
-            console.log(firebaseUser)
-
-            let { picture } = decodedToken
-
-            if (sign_in_provider === 'github.com') {
-                picture = firebaseUser.photoURL
-            }
-
-            const email = firebaseUser.providerData[0].email
-
-            if (!email) {
-                throw new BadRequestError({ message: 'Không thể lấy email từ firebase' })
-            }
-
-            let hasUser = await User.scope('withEmail').findOne({
+            let hasUser = await User.findOne({
                 where: {
-                    email,
+                    provider_uid: uid,
                 },
             })
 
-            if (hasUser && hasUser.getDataValue('sign_in_provider') !== sign_in_provider) {
-                throw new ConflictError({
-                    message: `Tài khoản này đã được sử dụng với provider ${hasUser.getDataValue('sign_in_provider')}`,
+            /**
+             * Handle link account if account with same email is already exists but is not linked with firebase
+             */
+
+            if (email) {
+                const hasUserWithEmail = await User.findOne({
+                    where: {
+                        email,
+                        provider_uid: {
+                            [Op.is]: null,
+                        },
+                        sign_in_provider: 'email',
+                    },
                 })
+
+                if (hasUserWithEmail) {
+                    hasUserWithEmail.set({
+                        provider_uid: uid,
+                    })
+
+                    await hasUserWithEmail.save()
+
+                    hasUser = hasUserWithEmail
+                }
             }
 
-            const splitName = name.split(' ')
+            /**
+             * Get first name and last name from display name
+             */
+            const splitName = displayName?.split(' ')
 
-            const firstName = splitName.length === 1 ? '' : splitName.slice(0, splitName.length - 1).join(' ')
-            const lastName = splitName.slice(splitName.length - 1).join(' ')
+            let firstName = ''
+            let lastName = ''
 
-            const emailPrefix = email.split('@')[0]
+            if (splitName && displayName) {
+                if (splitName.length >= 2) {
+                    const middleIndex = Math.floor(splitName.length / 2)
+
+                    firstName = splitName.slice(0, middleIndex).join(' ')
+                    lastName = splitName.slice(middleIndex).join(' ')
+                } else {
+                    lastName = displayName
+                }
+            }
+
+            /**
+             * Create user if not exists
+             */
 
             if (!hasUser) {
-                const lastNickname = await this.getLastNickname(emailPrefix)
-
-                const nickname = lastNickname !== null ? `${emailPrefix}${Number(lastNickname) + 1}` : emailPrefix
-
                 hasUser = await User.create({
-                    email,
                     first_name: firstName,
                     last_name: lastName,
-                    full_name: name,
-                    nickname,
-                    avatar_path: picture,
+                    nickname: uuidv4(),
+                    avatar_path: photoURL,
                     role: 'user',
                     is_active: true,
                     is_blocked: false,
                     sign_in_provider: sign_in_provider as 'google.com' | 'github.com',
+                    provider_uid: uid,
                 })
             }
 
+            /**
+             * Generate token
+             */
             const { token: accessToken, refreshToken } = this.generateToken({
                 sub: hasUser.id,
                 role: hasUser.get('role'),
             })
-
-            if (!hasUser.is_active) {
-                const auth_challenge_id = await this.createAuthChallengeId({
-                    payload: { email: hasUser.get('email')! },
-                })
-
-                await this.sendVerifyCode({ email: hasUser.get('email')!, type: 'activate_account' })
-
-                return { user: hasUser, auth_challenge_id, token: accessToken, refreshToken }
-            }
 
             return { token: accessToken, refreshToken, user: hasUser }
         } catch (error: any) {

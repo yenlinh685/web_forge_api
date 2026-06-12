@@ -10,7 +10,7 @@ class User extends Model<InferAttributes<User>, InferCreationAttributes<User>> {
     declare last_name: string
     declare full_name?: string
     declare nickname: string
-    declare email?: string
+    declare email?: string | null
     declare password?: string
     declare avatar_path: string | null
     declare avatar_url: CreationOptional<string>
@@ -20,6 +20,7 @@ class User extends Model<InferAttributes<User>, InferCreationAttributes<User>> {
     declare blocked_at: CreationOptional<Date>
     declare blocked_by: CreationOptional<string>
     declare blocked_reason: CreationOptional<string>
+    declare provider_uid: string | null
     declare sign_in_provider: 'email' | 'google.com' | 'github.com'
     declare created_at?: Date
     declare updated_at?: Date
@@ -64,7 +65,7 @@ User.init(
         },
         email: {
             type: DataTypes.STRING,
-            allowNull: false,
+            allowNull: true,
             unique: true,
             validate: {
                 isEmail: true,
@@ -129,14 +130,19 @@ User.init(
             allowNull: true,
             defaultValue: null,
         },
+        provider_uid: {
+            type: DataTypes.STRING,
+            allowNull: true,
+            unique: true,
+            get() {
+                // Hide provider_uid from serialized output.
+                // Use getDataValue('provider_uid') to access the raw value.
+                return undefined
+            },
+        },
         sign_in_provider: {
             type: DataTypes.ENUM('email', 'google.com', 'github.com'),
             allowNull: false,
-            get() {
-                // Hide sign_in_provider from serialized output.
-                // Use getDataValue('sign_in_provider') to access the raw value.
-                return undefined
-            },
         },
     },
     {
