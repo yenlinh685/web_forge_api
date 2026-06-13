@@ -1,4 +1,4 @@
-import { CreationOptional, DataTypes, InferAttributes, InferCreationAttributes, Model } from 'sequelize'
+import { CreationOptional, DataTypes, InferAttributes, InferCreationAttributes, Model, Sequelize } from 'sequelize'
 import { v7 as uuidv7 } from 'uuid'
 
 import { sequelize } from '../../config/database'
@@ -14,6 +14,7 @@ class Notification extends Model<InferAttributes<Notification>, InferCreationAtt
     static associate(models: any) {
         this.belongsTo(models.User, { foreignKey: 'actor_id', as: 'actor' })
         this.hasMany(models.NotificationRecipient, { foreignKey: 'notification_id', as: 'recipients' })
+        this.hasOne(models.NotificationRecipient, { foreignKey: 'notification_id', as: 'recipient' }) // find by current user
     }
 }
 
@@ -32,6 +33,10 @@ Notification.init(
         metadata: {
             type: DataTypes.JSON,
             allowNull: true,
+            get() {
+                const rawValue = this.getDataValue('metadata') as string | null
+                return rawValue ? JSON.parse(rawValue) : null
+            },
         },
         actor_id: {
             type: DataTypes.UUID,

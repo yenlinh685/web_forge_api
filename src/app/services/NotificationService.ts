@@ -39,7 +39,7 @@ class NotificationService {
                         },
                         {
                             model: NotificationRecipient,
-                            as: 'recipients',
+                            as: 'recipient',
                             where: {
                                 recipient_id: currentUserId,
                             },
@@ -66,6 +66,43 @@ class NotificationService {
                 : null
 
             return { notifications: data, nextCursor, unseenCount }
+        } catch (error) {
+            return handleServiceError(error)
+        }
+    }
+
+    markAllAsSeen = async ({ currentUserId }: { currentUserId: string }) => {
+        try {
+            await NotificationRecipient.update(
+                {
+                    is_seen: true,
+                    seen_at: new Date(),
+                },
+                {
+                    where: {
+                        recipient_id: currentUserId,
+                    },
+                },
+            )
+        } catch (error) {
+            return handleServiceError(error)
+        }
+    }
+
+    markAsRead = async ({ currentUserId, id }: { currentUserId: string; id: string }) => {
+        try {
+            await NotificationRecipient.update(
+                {
+                    is_read: true,
+                    read_at: new Date(),
+                },
+                {
+                    where: {
+                        recipient_id: currentUserId,
+                        notification_id: id,
+                    },
+                },
+            )
         } catch (error) {
             return handleServiceError(error)
         }

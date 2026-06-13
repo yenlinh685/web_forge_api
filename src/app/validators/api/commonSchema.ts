@@ -14,22 +14,18 @@ export const paginationSchema = z.object({
 
 export const idSchema = z.object({
     params: z.object({
-        id: z.coerce
-            .number({ error: 'Id không hợp lệ' })
-            .int({ error: 'Id phải là số nguyên' })
-            .positive({ error: 'Id phải là số dương' })
-            .transform(String),
+        id: z.uuidv7({ error: 'id phải là uuidv7' }),
     }),
 })
 
 export const cursorField = <T extends z.ZodTypeAny>(cursorSchema: T) =>
     z
-        .base64url({ error: 'cursor must be a valid base64url string' })
+        .base64url({ error: 'cursor phải là base64url' })
         .superRefine((val, ctx) => {
             const addInvalidError = () =>
                 ctx.addIssue({
                     code: 'custom',
-                    message: 'cursor must be a valid base64url string',
+                    message: 'cursor phải là base64url',
                 })
 
             try {
