@@ -5,10 +5,10 @@ info:
 
 http:
   method: GET
-  url: "{{API_ENDPOINT}}/search?q=react"
+  url: "{{API_ENDPOINT}}/search?q=tả"
   params:
     - name: q
-      value: react
+      value: tả
       type: query
   auth: inherit
 

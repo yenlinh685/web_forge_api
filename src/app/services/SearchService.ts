@@ -7,7 +7,9 @@ class SearchService {
         try {
             const [courses] = await Promise.all([
                 Course.findAll({
-                    where: sequelize.literal(`MATCH(title) AGAINST(${sequelize.escape(q + '*')} IN BOOLEAN MODE)`),
+                    where: sequelize.literal(
+                        `MATCH(title, description) AGAINST(${sequelize.escape(q + '*')} IN BOOLEAN MODE)`,
+                    ),
                     limit: 5,
                 }),
             ])

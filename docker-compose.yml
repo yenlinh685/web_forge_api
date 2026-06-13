@@ -17,6 +17,7 @@ services:
             --max-connections=50
             --character-set-server=utf8mb4
             --collation-server=utf8mb4_general_ci
+            --innodb-ft-min-token-size=2
         mem_limit: 512m
         networks:
             - h-nine-n
