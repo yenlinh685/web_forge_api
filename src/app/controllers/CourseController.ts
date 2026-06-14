@@ -1,6 +1,7 @@
 import { NextFunction, Response } from 'express'
 
 import decodedToken from '../../utils/decodedToken'
+import { UnauthorizedError } from '../errors/errors'
 import { responseData, responsePagination } from '../schemas/response'
 import CourseService from '../services/CourseService'
 import { CreateCourseRequest, GetCoursesRequest } from '../validators/api/courseSchema'
@@ -8,9 +9,13 @@ import { CreateCourseRequest, GetCoursesRequest } from '../validators/api/course
 class CourseController {
     createCourse = async (req: CreateCourseRequest, res: Response, next: NextFunction) => {
         try {
-            const { title, description, category_id, level, upload_id, slug, tag } = req.body
+            const { title, description, category_id, level, upload_id, slug, tag_id } = req.body
 
             const decoded = req.decoded
+
+            if (!decoded) {
+                throw new UnauthorizedError({ message: 'Unauthorized' })
+            }
 
             const course = await CourseService.createCourse({
                 title,
@@ -20,7 +25,7 @@ class CourseController {
                 upload_id,
                 currentUserId: decoded.sub,
                 slug,
-                tag,
+                tag_id,
             })
 
             res.status(201).json(responseData(course))

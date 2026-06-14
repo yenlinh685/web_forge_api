@@ -2,7 +2,7 @@ import { pickBy } from 'lodash'
 import slugify from 'slugify'
 
 import { BadRequestError, NotFoundError } from '../errors/errors'
-import { Course, CourseCategory } from '../models'
+import { Course, CourseCategory, CourseTag } from '../models'
 import S3Service from './S3Service'
 import { sequelize } from '~/config/database'
 import handleServiceError from '~/utils/handleServiceError'
@@ -16,7 +16,7 @@ class CourseService {
         upload_id,
         currentUserId,
         slug,
-        tag,
+        tag_id,
     }: {
         title: string
         description: string
@@ -25,16 +25,23 @@ class CourseService {
         upload_id: string
         currentUserId: string
         slug: string
-        tag: string
+        tag_id: string
     }) => {
         try {
             /**
              * check category is exist
              */
-            const category = await CourseCategory.findByPk(category_id)
+            const [category, tag] = await Promise.all([
+                CourseCategory.findByPk(category_id),
+                CourseTag.findByPk(tag_id),
+            ])
 
             if (!category) {
                 throw new NotFoundError({ message: 'Danh mục không tồn tại' })
+            }
+
+            if (!tag) {
+                throw new NotFoundError({ message: 'Tag không tồn tại' })
             }
 
             /**
@@ -88,7 +95,7 @@ class CourseService {
                     status: 'PUBLISHED',
                     sort_order: (lastCourse?.get('sort_order') || 0) + 10,
                     slug: slugify(slug, { lower: true, locale: 'vi', strict: true }),
-                    tag,
+                    tag_id,
                 },
                 {
                     logging: console.log,
@@ -146,6 +153,10 @@ class CourseService {
                     {
                         model: CourseCategory,
                         as: 'category',
+                    },
+                    {
+                        model: CourseTag,
+                        as: 'tag',
                     },
                 ],
                 where: pickBy(

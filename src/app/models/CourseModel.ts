@@ -8,6 +8,7 @@ import { CourseLevel, CourseStatus } from '~/types/course.type'
 class Course extends Model<InferAttributes<Course>, InferCreationAttributes<Course>> {
     declare id: CreationOptional<string>
     declare category_id: string | null
+    declare tag_id: string
     declare level: CourseLevel
     declare title: string
     declare description: string
@@ -15,7 +16,6 @@ class Course extends Model<InferAttributes<Course>, InferCreationAttributes<Cour
     declare status: CreationOptional<CourseStatus>
     declare sort_order: CreationOptional<number>
     declare slug: string
-    declare tag: string
     declare student_count: CreationOptional<number>
     declare created_at?: Date
     declare updated_at?: Date
@@ -28,6 +28,7 @@ class Course extends Model<InferAttributes<Course>, InferCreationAttributes<Cour
 
     static associate(models: any) {
         this.belongsTo(models.CourseCategory, { foreignKey: 'category_id', as: 'category' })
+        this.belongsTo(models.CourseTag, { foreignKey: 'tag_id', as: 'tag' })
         this.hasMany(models.UserCourse, { foreignKey: 'course_id', as: 'user_courses' })
     }
 }
@@ -94,9 +95,15 @@ Course.init(
             allowNull: false,
             unique: true,
         },
-        tag: {
-            type: DataTypes.STRING(50),
+        tag_id: {
+            type: DataTypes.UUID,
             allowNull: false,
+            references: {
+                model: 'course_tags',
+                key: 'id',
+            },
+            onDelete: 'CASCADE',
+            onUpdate: 'CASCADE',
         },
         student_count: {
             type: DataTypes.INTEGER,
