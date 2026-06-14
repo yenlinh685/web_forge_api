@@ -15,7 +15,6 @@ import { cert, initializeApp } from 'firebase-admin'
 import 'express-async-errors'
 import './app/queue'
 import * as database from './config/database/index'
-import serviceAccount from './config/firebase/serviceAccount'
 import { redisClient } from './config/redis'
 import route from './routes/index'
 const app = express()
