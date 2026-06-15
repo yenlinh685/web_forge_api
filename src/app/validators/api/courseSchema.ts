@@ -30,6 +30,8 @@ export const getCoursesSchema = z.object({
             })
             .optional(),
         category_id: z.uuidv7({ error: 'Mã danh mục không hợp lệ, phải là UUIDV7' }).optional(),
+        tag_id: z.uuidv7({ error: 'Mã tag không hợp lệ, phải là UUIDV7' }).optional(),
+        q: z.string({ error: 'Vui lòng nhập truy vấn' }).optional(),
     }),
 })
 

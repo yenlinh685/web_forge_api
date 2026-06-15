@@ -36,7 +36,7 @@ class CourseController {
 
     getCourses = async (req: GetCoursesRequest, res: Response, next: NextFunction) => {
         try {
-            const { page, per_page, trending, level, category_id } = req.query
+            const { page, per_page, trending, level, category_id, tag_id, q } = req.query
             const { access_token } = req.cookies
 
             const decoded = decodedToken({ token: access_token })
@@ -47,6 +47,8 @@ class CourseController {
                 trending: trending === 'true',
                 level,
                 category_id,
+                tag_id,
+                q,
                 currentUserId: decoded?.sub,
             })
 
@@ -73,6 +75,12 @@ class CourseController {
         } catch (error) {
             return next(error)
         }
+    }
+
+    getAllTags = async (req: Request, res: Response) => {
+        const tags = await CourseService.getAllTags()
+
+        res.json(responseData(tags))
     }
 }
 

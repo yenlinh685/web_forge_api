@@ -24,6 +24,10 @@ http:
       value: abcdef
       type: query
       disabled: true
+    - name: tag_id
+      value: ""
+      type: query
+      disabled: true
   auth: inherit
 
 settings:

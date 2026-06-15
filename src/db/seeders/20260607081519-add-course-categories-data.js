@@ -11,27 +11,27 @@ module.exports = {
             [
                 {
                     id: uuidv7(),
-                    name: 'HTML & CSS - Nền tảng xây dựng giao diện web',
+                    name: 'HTML & CSS',
                 },
                 {
                     id: uuidv7(),
-                    name: 'JavaScript - Ngôn ngữ sống động của Web',
+                    name: 'JavaScript',
                 },
                 {
                     id: uuidv7(),
-                    name: 'TypeScript - Viết JavaScript không còn sợ bug',
+                    name: 'TypeScript',
                 },
                 {
                     id: uuidv7(),
-                    name: 'React - Xây dựng UI theo cách của Meta',
+                    name: 'React',
                 },
                 {
                     id: uuidv7(),
-                    name: 'Next.js - Từ React App đến sản phẩm thật',
+                    name: 'Next.js',
                 },
                 {
                     id: uuidv7(),
-                    name: 'Express.js - Xây dựng Backend API chuyên nghiệp',
+                    name: 'Express.js',
                 },
             ],
             {

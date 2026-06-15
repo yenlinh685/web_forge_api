@@ -116,6 +116,8 @@ class CourseService {
         trending,
         level,
         category_id,
+        tag_id,
+        q,
         currentUserId,
     }: {
         page: number
@@ -123,6 +125,8 @@ class CourseService {
         trending: boolean
         level?: string
         category_id?: string
+        tag_id?: string
+        q?: string
         currentUserId?: string
     }) => {
         try {
@@ -163,6 +167,12 @@ class CourseService {
                     {
                         level,
                         category_id,
+                        tag_id,
+                        title: q
+                            ? sequelize.literal(
+                                  `MATCH(title, description) AGAINST(${sequelize.escape(q + '*')} IN BOOLEAN MODE)`,
+                              )
+                            : undefined,
                     },
                     (value) => value !== undefined && value !== null,
                 ),
@@ -177,6 +187,16 @@ class CourseService {
     getCategories = async () => {
         try {
             return await CourseCategory.findAll()
+        } catch (error) {
+            return handleServiceError(error)
+        }
+    }
+
+    getAllTags = async () => {
+        try {
+            const tags = await CourseTag.findAll()
+
+            return tags
         } catch (error) {
             return handleServiceError(error)
         }

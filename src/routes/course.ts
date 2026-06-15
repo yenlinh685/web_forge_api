@@ -11,5 +11,6 @@ const router = express.Router()
 router.get('/', validate(getCoursesSchema), CourseController.getCourses)
 router.post('/', verifyToken, VerifyAdmin, validate(createCourseSchema), CourseController.createCourse)
 router.get('/categories', CourseController.getCategories)
+router.get('/tags', CourseController.getAllTags)
 
 export default router
