@@ -26,7 +26,6 @@
     "devDependencies": {
         "@eslint/js": "^9.11.1",
         "@types/dotenv": "^8.2.0",
-        "@types/express": "^5.0.0",
         "@types/jsonwebtoken": "^9.0.7",
         "@types/lodash": "^4.17.23",
         "@types/moment": "^2.13.0",
@@ -67,8 +66,7 @@
         "cookie-parser": "^1.4.6",
         "cors": "^2.8.5",
         "dotenv": "^16.4.5",
-        "express": "^4.21.0",
-        "express-async-errors": "^3.1.1",
+        "express": "^5.2.1",
         "express-rate-limit": "^8.5.2",
         "firebase-admin": "^14.0.0",
         "http-status-codes": "^2.3.0",

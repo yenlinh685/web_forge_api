@@ -5,8 +5,6 @@ const handleServiceError = (error: any): never => {
         throw error
     }
 
-    console.log(error)
-
     throw new InternalServerError({ message: error.message + ' ' + error.stack })
 }
 

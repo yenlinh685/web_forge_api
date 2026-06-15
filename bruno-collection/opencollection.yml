@@ -22,6 +22,20 @@ request:
         if (currentUrl) {
             req.setUrl(decodeURIComponent(currentUrl));
         }
+    - type: after-response
+      code: |-
+        function isValidJSON(str) {
+          try {
+            JSON.parse(str);
+            return true;
+          } catch (e) {
+            return false;
+          }
+        }
+
+        if(isValidJSON(res.getBody())) {
+          res.headers['content-type'] = 'application/json';
+        }
 bundled: false
 extensions:
   bruno:

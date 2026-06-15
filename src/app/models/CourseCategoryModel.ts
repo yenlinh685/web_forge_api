@@ -6,7 +6,6 @@ import { sequelize } from '../../config/database'
 class CourseCategory extends Model<InferAttributes<CourseCategory>, InferCreationAttributes<CourseCategory>> {
     declare id: CreationOptional<string>
     declare name: string
-    declare description: string | null
     declare created_at?: Date
     declare updated_at?: Date
 
@@ -27,10 +26,6 @@ CourseCategory.init(
             type: DataTypes.STRING(255),
             allowNull: false,
             unique: true,
-        },
-        description: {
-            type: DataTypes.TEXT,
-            allowNull: true,
         },
     },
     {

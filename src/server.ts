@@ -12,7 +12,6 @@ setupGlobalErrorHandling()
 
 import { cert, initializeApp } from 'firebase-admin'
 
-import 'express-async-errors'
 import './app/queue'
 import * as database from './config/database/index'
 import { redisClient } from './config/redis'

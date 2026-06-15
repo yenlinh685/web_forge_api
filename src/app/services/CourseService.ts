@@ -173,6 +173,14 @@ class CourseService {
             return handleServiceError(error)
         }
     }
+
+    getCategories = async () => {
+        try {
+            return await CourseCategory.findAll()
+        } catch (error) {
+            return handleServiceError(error)
+        }
+    }
 }
 
 export default new CourseService()

@@ -82,7 +82,7 @@ const errorHandler = (err: CustomError, req: Request, res: Response, next: NextF
         }
     }
 
-    if (err.statusCode.toString().startsWith('5')) {
+    if (err.statusCode >= 500) {
         logger.error(buildLogMessage(req, res, err))
     }
 

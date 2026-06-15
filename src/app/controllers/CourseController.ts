@@ -1,4 +1,4 @@
-import { NextFunction, Response } from 'express'
+import { NextFunction, Request, Response } from 'express'
 
 import decodedToken from '../../utils/decodedToken'
 import { UnauthorizedError } from '../errors/errors'
@@ -60,6 +60,16 @@ class CourseController {
                     per_page: Number(per_page),
                 }),
             )
+        } catch (error) {
+            return next(error)
+        }
+    }
+
+    getCategories = async (req: Request, res: Response, next: NextFunction) => {
+        try {
+            const categories = await CourseService.getCategories()
+
+            res.json(responseData(categories))
         } catch (error) {
             return next(error)
         }
