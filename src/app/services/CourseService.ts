@@ -17,6 +17,7 @@ class CourseService {
         currentUserId,
         slug,
         tag_id,
+        detail,
     }: {
         title: string
         description: string
@@ -26,6 +27,7 @@ class CourseService {
         currentUserId: string
         slug: string
         tag_id: string
+        detail?: string
     }) => {
         try {
             /**
@@ -96,6 +98,7 @@ class CourseService {
                     sort_order: (lastCourse?.get('sort_order') || 0) + 10,
                     slug: slugify(slug, { lower: true, locale: 'vi', strict: true }),
                     tag_id,
+                    detail: detail ?? null,
                 },
                 {
                     logging: console.log,

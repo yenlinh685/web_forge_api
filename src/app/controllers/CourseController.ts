@@ -9,7 +9,7 @@ import { CreateCourseRequest, GetCoursesRequest } from '../validators/api/course
 class CourseController {
     createCourse = async (req: CreateCourseRequest, res: Response, next: NextFunction) => {
         try {
-            const { title, description, category_id, level, upload_id, slug, tag_id } = req.body
+            const { title, description, category_id, level, upload_id, slug, tag_id, detail } = req.body
 
             const decoded = req.decoded
 
@@ -26,6 +26,7 @@ class CourseController {
                 currentUserId: decoded.sub,
                 slug,
                 tag_id,
+                detail,
             })
 
             res.status(201).json(responseData(course))

@@ -1,3 +1,5 @@
+import { S3Folder } from './s3.type'
+
 export interface RedisSchema {
     forgot_password_token: { token: string; created_at: string }
     activate_account: number
@@ -9,5 +11,6 @@ export interface RedisSchema {
     s3_upload_id: {
         user_id: string
         object_key: string
+        folder: S3Folder
     }
 }

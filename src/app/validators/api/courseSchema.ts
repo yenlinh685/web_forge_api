@@ -9,12 +9,13 @@ export const createCourseSchema = z.object({
         title: z.string({ error: 'Vui lòng nhập tiêu đề khóa học' }).trim(),
         description: z.string({ error: 'Vui lòng nhập mô tả khóa học' }).trim(),
         slug: z.string({ error: 'Vui lòng nhập slug khóa học' }).trim(),
-        tag_id: z.uuidv7({ error: 'Mã tag không hợp lệ' }),
+        tag_id: z.uuidv7({ error: 'Tag_id không hợp lệ' }),
         category_id: z.uuidv7({ error: 'Mã danh mục không hợp lệ' }),
         level: z.enum(COURSE_LEVELS, {
             error: `Cấp độ không hợp lệ, chỉ chấp nhận: ${COURSE_LEVELS.join(', ')}`,
         }),
         upload_id: z.string({ error: 'Vui lòng nhập upload_id' }), // get object_key from upload_id in redis
+        detail: z.string({ error: 'Vui lòng nhập chi tiết khóa học' }).optional(),
     }),
 })
 

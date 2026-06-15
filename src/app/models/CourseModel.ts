@@ -12,6 +12,7 @@ class Course extends Model<InferAttributes<Course>, InferCreationAttributes<Cour
     declare level: CourseLevel
     declare title: string
     declare description: string
+    declare detail: string | null
     declare thumbnail_path: string | null
     declare status: CreationOptional<CourseStatus>
     declare sort_order: CreationOptional<number>
@@ -61,8 +62,12 @@ Course.init(
             unique: true,
         },
         description: {
-            type: DataTypes.TEXT,
+            type: DataTypes.STRING,
             allowNull: false,
+        },
+        detail: {
+            type: DataTypes.TEXT,
+            allowNull: true,
         },
         thumbnail_path: {
             type: DataTypes.STRING(255),

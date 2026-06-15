@@ -13,7 +13,10 @@ class S3Service {
         files,
         currentUserId,
     }: {
-        files: { folder: S3Folder; content_type: S3ContentType }[]
+        files: {
+            folder: S3Folder
+            content_type: S3ContentType
+        }[]
         currentUserId: string
     }) => {
         const extMap: Record<S3ContentType, string> = {
@@ -46,6 +49,7 @@ class S3Service {
                     {
                         user_id: currentUserId,
                         object_key: key,
+                        folder,
                     },
                     { EX: Number(process.env.S3_PRESIGNED_URL_EXP) },
                 )
@@ -62,7 +66,15 @@ class S3Service {
         }
     }
 
-    verifyUploadId = async ({ uploadId, currentUserId }: { uploadId: string; currentUserId: string }) => {
+    verifyUploadId = async ({
+        uploadId,
+        currentUserId,
+        folder,
+    }: {
+        uploadId: string
+        currentUserId: string
+        folder: S3Folder
+    }) => {
         try {
             const uploadInfo = await redisClient.get(`s3_upload_id:${uploadId}`)
 
@@ -72,6 +84,10 @@ class S3Service {
 
             if (uploadInfo.user_id !== currentUserId) {
                 throw new BadRequestError({ message: 'Unauthorized access to upload ID' })
+            }
+
+            if (uploadInfo.folder !== folder) {
+                throw new BadRequestError({ message: 'Invalid upload directory' })
             }
 
             // check file exist in s3 bucket

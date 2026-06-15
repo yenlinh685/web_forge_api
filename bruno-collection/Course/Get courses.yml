@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: "{{API_ENDPOINT}}/courses?page=1&per_page=10&trending=true"
+  url: "{{API_ENDPOINT}}/courses?page=1&per_page=10&trending=true&tag_id=019ec57d-d4ed-7996-a5f2-e3a27ce743b0"
   params:
     - name: page
       value: "1"
@@ -25,7 +25,10 @@ http:
       type: query
       disabled: true
     - name: tag_id
-      value: ""
+      value: 019ec57d-d4ed-7996-a5f2-e3a27ce743b0
+      type: query
+    - name: q
+      value: reactjs
       type: query
       disabled: true
   auth: inherit
