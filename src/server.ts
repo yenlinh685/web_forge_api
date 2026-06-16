@@ -19,7 +19,7 @@ import route from './routes/index'
 const app = express()
 const server = http.createServer(app)
 
-const allowedOrigins: string[] = ['https://huanpenguin.click', 'http://localhost:3000']
+const allowedOrigins: string[] = ['https://h9n.dev', 'http://localhost:3000']
 
 const corsOptions: cors.CorsOptions = {
     origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
