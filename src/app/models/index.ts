@@ -1,6 +1,8 @@
 import { sequelize } from '../../config/database'
 import associations from './association'
+import ChapterLesson from './ChapterLessonModel'
 import CourseCategory from './CourseCategoryModel'
+import CourseChapter from './CourseChapterModel'
 import Course from './CourseModel'
 import CourseTag from './CourseTagModel'
 import Notification from './NotificationModel'
@@ -20,4 +22,15 @@ sequelize
     .catch((err) => console.error('Sync failed:', err))
 
 // Export all models (required in association)
-export { Course, CourseCategory, CourseTag, Notification, NotificationRecipient, RefreshToken, User, UserCourse }
+export {
+    ChapterLesson,
+    Course,
+    CourseCategory,
+    CourseChapter,
+    CourseTag,
+    Notification,
+    NotificationRecipient,
+    RefreshToken,
+    User,
+    UserCourse,
+}

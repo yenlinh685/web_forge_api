@@ -29,6 +29,7 @@ class User extends Model<InferAttributes<User>, InferCreationAttributes<User>> {
         this.hasMany(models.RefreshToken, { foreignKey: 'user_id', as: 'refresh_tokens' })
         this.hasMany(models.Notification, { foreignKey: 'actor_id', as: 'sent_notifications' })
         this.hasMany(models.NotificationRecipient, { foreignKey: 'recipient_id', as: 'received_notifications' })
+        this.hasMany(models.ChapterLesson, { foreignKey: 'uploaded_by', as: 'uploaded_lessons' })
     }
 }
 

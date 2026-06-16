@@ -31,6 +31,7 @@ class Course extends Model<InferAttributes<Course>, InferCreationAttributes<Cour
         this.belongsTo(models.CourseCategory, { foreignKey: 'category_id', as: 'category' })
         this.belongsTo(models.CourseTag, { foreignKey: 'tag_id', as: 'tag' })
         this.hasMany(models.UserCourse, { foreignKey: 'course_id', as: 'user_courses' })
+        this.hasMany(models.CourseChapter, { foreignKey: 'course_id', as: 'chapters' })
     }
 }
 
