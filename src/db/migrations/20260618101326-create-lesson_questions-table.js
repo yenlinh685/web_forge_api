@@ -33,7 +33,7 @@ module.exports = {
                 allowNull: false,
             },
             answer: {
-                type: Sequelize.JSON,
+                type: Sequelize.INTEGER,
                 allowNull: false,
             },
             created_at: {

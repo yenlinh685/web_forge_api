@@ -1,5 +1,5 @@
 info:
-  name: Create chapter
+  name: "[Auth][Admin] Create chapter"
   type: http
   seq: 1
 

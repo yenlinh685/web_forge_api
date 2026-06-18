@@ -6,8 +6,10 @@ import { responseData, responsePagination } from '../schemas/response'
 import CourseService from '../services/CourseService'
 import { CreateChapterRequest } from '../validators/api/chapterSchema'
 import { CreateCourseRequest, GetCoursesRequest } from '../validators/api/courseSchema'
+import { CreateLessonRequest } from '../validators/api/lessonSchema'
 
 class CourseController {
+    // [POST] /courses
     createCourse = async (req: CreateCourseRequest, res: Response, next: NextFunction) => {
         try {
             const { title, description, category_id, level, upload_id, slug, tag_id, detail } = req.body
@@ -36,6 +38,7 @@ class CourseController {
         }
     }
 
+    // [GET] /courses
     getCourses = async (req: GetCoursesRequest, res: Response, next: NextFunction) => {
         try {
             const { page, per_page, trending, level, category_id, tag_id, q } = req.query
@@ -69,6 +72,7 @@ class CourseController {
         }
     }
 
+    // [GET] /courses/categories
     getCategories = async (req: Request, res: Response, next: NextFunction) => {
         try {
             const categories = await CourseService.getCategories()
@@ -79,12 +83,14 @@ class CourseController {
         }
     }
 
+    // [GET] /courses/tags
     getAllTags = async (req: Request, res: Response) => {
         const tags = await CourseService.getAllTags()
 
         res.json(responseData(tags))
     }
 
+    // [POST] /courses/:course_id/chapters
     createChapter = async (req: CreateChapterRequest, res: Response) => {
         const { title } = req.body
         const { course_id } = req.params
@@ -92,6 +98,26 @@ class CourseController {
         const chapter = await CourseService.createChapter({ title, course_id })
 
         res.status(201).json(responseData(chapter))
+    }
+
+    // [POST] /courses/:course_id/chapters/:chapter_id/lessons
+    createLesson = async (req: CreateLessonRequest, res: Response) => {
+        const { course_id, chapter_id } = req.params
+
+        const decoded = req.decoded
+
+        if (!decoded) {
+            throw new UnauthorizedError({ message: 'Unauthorized' })
+        }
+
+        const lesson = await CourseService.createLesson({
+            ...req.body,
+            course_id,
+            chapter_id,
+            currentUserId: decoded.sub,
+        })
+
+        res.status(201).json(responseData(lesson))
     }
 }
 

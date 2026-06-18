@@ -24,17 +24,17 @@ module.exports = {
                 onUpdate: 'CASCADE',
                 onDelete: 'CASCADE',
             },
-            testcases: {
+            test_cases: {
                 type: Sequelize.JSON,
                 allowNull: false,
             },
-            hint: {
-                type: Sequelize.STRING,
+            hints: {
+                type: Sequelize.JSON,
                 allowNull: true,
             },
             description: {
                 type: Sequelize.STRING,
-                allowNull: false,
+                allowNull: true,
             },
             created_at: {
                 type: Sequelize.DATE,

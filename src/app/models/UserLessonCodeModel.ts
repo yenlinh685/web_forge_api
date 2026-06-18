@@ -13,7 +13,7 @@ class UserLessonCode extends Model<InferAttributes<UserLessonCode>, InferCreatio
     declare updated_at?: Date
 
     static associate(models: any) {
-        this.belongsTo(models.ChapterLesson, { foreignKey: 'lesson_id', as: 'lesson' })
+        this.belongsTo(models.Lesson, { foreignKey: 'lesson_id', as: 'lesson' })
         this.belongsTo(models.User, { foreignKey: 'user_id', as: 'user' })
     }
 }

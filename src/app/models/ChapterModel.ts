@@ -13,7 +13,7 @@ class Chapter extends Model<InferAttributes<Chapter>, InferCreationAttributes<Ch
 
     static associate(models: any) {
         this.belongsTo(models.Course, { foreignKey: 'course_id', as: 'course' })
-        this.hasMany(models.ChapterLesson, { foreignKey: 'chapter_id', as: 'lessons' })
+        this.hasMany(models.Lesson, { foreignKey: 'chapter_id', as: 'lessons' })
     }
 }
 

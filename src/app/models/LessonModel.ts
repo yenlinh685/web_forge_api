@@ -5,7 +5,7 @@ import { sequelize } from '../../config/database'
 
 export type LessonType = 'VIDEO' | 'CODING' | 'QUESTION'
 
-class ChapterLesson extends Model<InferAttributes<ChapterLesson>, InferCreationAttributes<ChapterLesson>> {
+class Lesson extends Model<InferAttributes<Lesson>, InferCreationAttributes<Lesson>> {
     declare id: CreationOptional<string>
     declare chapter_id: string
     declare uploaded_by: string
@@ -27,7 +27,7 @@ class ChapterLesson extends Model<InferAttributes<ChapterLesson>, InferCreationA
     }
 }
 
-ChapterLesson.init(
+Lesson.init(
     {
         id: {
             type: DataTypes.UUID,
@@ -84,4 +84,4 @@ ChapterLesson.init(
     },
 )
 
-export default ChapterLesson
+export default Lesson

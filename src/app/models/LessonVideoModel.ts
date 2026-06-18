@@ -8,7 +8,7 @@ import { VideoProvider } from '~/types/course.type'
 class LessonVideo extends Model<InferAttributes<LessonVideo>, InferCreationAttributes<LessonVideo>> {
     declare id: CreationOptional<string>
     declare lesson_id: string
-    declare thumbnail_path: string | null
+    declare thumbnail_path: string
     declare video_path: string
     declare video_provider: VideoProvider
     declare duration: number
@@ -22,7 +22,7 @@ class LessonVideo extends Model<InferAttributes<LessonVideo>, InferCreationAttri
     declare video_url: string | null
 
     static associate(models: any) {
-        this.belongsTo(models.ChapterLesson, { foreignKey: 'lesson_id', as: 'lesson' })
+        this.belongsTo(models.Lesson, { foreignKey: 'lesson_id', as: 'lesson' })
     }
 }
 
@@ -46,7 +46,7 @@ LessonVideo.init(
         },
         thumbnail_path: {
             type: DataTypes.STRING,
-            allowNull: true,
+            allowNull: false,
             get() {
                 return undefined
             },
@@ -59,6 +59,7 @@ LessonVideo.init(
             },
         },
         video_path: {
+            // if provider is YOUTUBE, this is video_id, else this is file path
             type: DataTypes.STRING,
             allowNull: false,
             get() {
@@ -71,10 +72,13 @@ LessonVideo.init(
             get() {
                 const provider = this.getDataValue('video_provider')
                 const path = this.getDataValue('video_path')
-                if (provider === 'UPLOAD') {
-                    return resolveStorageUrl(path)
+
+                switch (provider) {
+                    case 'UPLOAD':
+                        return resolveStorageUrl(path)
+                    case 'YOUTUBE':
+                        return `https://www.youtube.com/watch?v=${path}`
                 }
-                return path
             },
         },
         video_provider: {

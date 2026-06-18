@@ -7,13 +7,13 @@ class LessonQuestion extends Model<InferAttributes<LessonQuestion>, InferCreatio
     declare id: CreationOptional<string>
     declare lesson_id: string
     declare question: string
-    declare options: any
-    declare answer: any
+    declare options: string
+    declare answer: number
     declare created_at?: Date
     declare updated_at?: Date
 
     static associate(models: any) {
-        this.belongsTo(models.ChapterLesson, { foreignKey: 'lesson_id', as: 'lesson' })
+        this.belongsTo(models.Lesson, { foreignKey: 'lesson_id', as: 'lesson' })
     }
 }
 
@@ -55,19 +55,8 @@ LessonQuestion.init(
             },
         },
         answer: {
-            type: DataTypes.JSON,
+            type: DataTypes.INTEGER,
             allowNull: false,
-            get() {
-                const rawValue = this.getDataValue('answer')
-                if (typeof rawValue === 'string') {
-                    try {
-                        return JSON.parse(rawValue)
-                    } catch {
-                        return rawValue
-                    }
-                }
-                return rawValue
-            },
         },
     },
     {

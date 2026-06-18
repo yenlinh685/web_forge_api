@@ -1,12 +1,12 @@
 import { sequelize } from '../../config/database'
 import associations from './association'
-import ChapterLesson from './ChapterLessonModel'
 import Chapter from './ChapterModel'
 import CourseCategory from './CourseCategoryModel'
 import Course from './CourseModel'
 import CourseTag from './CourseTagModel'
 import LessonCodingFile from './LessonCodingFileModel'
 import LessonCoding from './LessonCodingModel'
+import Lesson from './LessonModel'
 import LessonQuestion from './LessonQuestionModel'
 import LessonVideo from './LessonVideoModel'
 import Notification from './NotificationModel'
@@ -29,10 +29,10 @@ sequelize
 // Export all models (required in association)
 export {
     Chapter,
-    ChapterLesson,
     Course,
     CourseCategory,
     CourseTag,
+    Lesson,
     LessonCoding,
     LessonCodingFile,
     LessonQuestion,
