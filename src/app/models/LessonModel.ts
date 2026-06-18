@@ -2,6 +2,9 @@ import { CreationOptional, DataTypes, InferAttributes, InferCreationAttributes, 
 import { v7 as uuidv7 } from 'uuid'
 
 import { sequelize } from '../../config/database'
+import LessonCoding from './LessonCodingModel'
+import LessonQuestion from './LessonQuestionModel'
+import LessonVideo from './LessonVideoModel'
 
 export type LessonType = 'VIDEO' | 'CODING' | 'QUESTION'
 
@@ -11,11 +14,19 @@ class Lesson extends Model<InferAttributes<Lesson>, InferCreationAttributes<Less
     declare uploaded_by: string
     declare title: string
     declare content: string
-    declare duration: number | null
     declare order: CreationOptional<number>
     declare type: CreationOptional<LessonType>
     declare created_at?: Date
     declare updated_at?: Date
+
+    /**
+     *
+     * Virtual fields
+     */
+
+    declare video?: LessonVideo | null
+    declare coding?: LessonCoding | null
+    declare question?: LessonQuestion | null
 
     static associate(models: any) {
         this.belongsTo(models.Chapter, { foreignKey: 'chapter_id', as: 'chapter' })
@@ -24,6 +35,7 @@ class Lesson extends Model<InferAttributes<Lesson>, InferCreationAttributes<Less
         this.hasOne(models.LessonCoding, { foreignKey: 'lesson_id', as: 'coding' })
         this.hasOne(models.LessonQuestion, { foreignKey: 'lesson_id', as: 'question' })
         this.hasMany(models.UserLessonCode, { foreignKey: 'lesson_id', as: 'user_codes' })
+        this.hasMany(models.UserLessonProgress, { foreignKey: 'lesson_id', as: 'progresses' })
     }
 }
 
@@ -62,10 +74,6 @@ Lesson.init(
         content: {
             type: DataTypes.TEXT,
             allowNull: false,
-        },
-        duration: {
-            type: DataTypes.INTEGER,
-            allowNull: true,
         },
         order: {
             type: DataTypes.INTEGER,

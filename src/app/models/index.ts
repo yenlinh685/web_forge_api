@@ -14,6 +14,7 @@ import NotificationRecipient from './NotificationRecipientModel'
 import RefreshToken from './RefreshTokenModel'
 import UserCourse from './UserCourseModel'
 import UserLessonCode from './UserLessonCodeModel'
+import UserLessonProgress from './UserLessonProgressModel'
 import User from './UserModel'
 
 associations()
@@ -43,4 +44,5 @@ export {
     User,
     UserCourse,
     UserLessonCode,
+    UserLessonProgress,
 }

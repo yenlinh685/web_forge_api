@@ -1,7 +1,0 @@
-info:
-  name: S3
-  type: folder
-  seq: 3
-
-request:
-  auth: inherit

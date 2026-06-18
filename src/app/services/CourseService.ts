@@ -411,6 +411,58 @@ class CourseService {
             return handleServiceError(error)
         }
     }
+
+    getCourseById = async ({ course_id, currentUserId }: { course_id: string; currentUserId?: string }) => {
+        try {
+            const course = await Course.findOne({
+                where: {
+                    id: course_id,
+                },
+                include: [
+                    {
+                        model: Chapter,
+                        as: 'chapters',
+                        order: [['order', 'ASC']],
+                        include: [
+                            {
+                                model: Lesson,
+                                as: 'lessons',
+                                order: [['order', 'ASC']],
+                                include: [
+                                    {
+                                        model: LessonVideo,
+                                        as: 'video',
+                                        attributes: ['duration'],
+                                    },
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            })
+
+            if (!course) {
+                throw new NotFoundError({ message: 'Khóa học không tồn tại' })
+            }
+
+            // calc duration per chapter
+            const chapters = course.getDataValue('chapters')
+
+            chapters?.forEach((chapter) => {
+                const lessons = chapter.getDataValue('lessons')
+
+                const total_duration_in_seconds = lessons?.reduce((total, lesson) => {
+                    return total + (lesson.video ? lesson.video.duration || 0 : 0)
+                }, 0)
+
+                chapter.setDataValue('duration', total_duration_in_seconds)
+            })
+
+            return course
+        } catch (error) {
+            return handleServiceError(error)
+        }
+    }
 }
 
 export default new CourseService()

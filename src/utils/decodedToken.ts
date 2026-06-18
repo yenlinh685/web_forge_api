@@ -2,7 +2,7 @@ import jwt from 'jsonwebtoken'
 
 import { JwtPayload } from '~/type'
 
-const decodedToken = ({ token }: { token: string }): JwtPayload | null => {
+const decodedToken = (token: string): JwtPayload | null => {
     try {
         return jwt.verify(token, process.env.JWT_SECRET as string) as JwtPayload
     } catch (error) {

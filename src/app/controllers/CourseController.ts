@@ -5,7 +5,7 @@ import { UnauthorizedError } from '../errors/errors'
 import { responseData, responsePagination } from '../schemas/response'
 import CourseService from '../services/CourseService'
 import { CreateChapterRequest } from '../validators/api/chapterSchema'
-import { CreateCourseRequest, GetCoursesRequest } from '../validators/api/courseSchema'
+import { CreateCourseRequest, GetCourseByIdRequest, GetCoursesRequest } from '../validators/api/courseSchema'
 import { CreateLessonRequest } from '../validators/api/lessonSchema'
 
 class CourseController {
@@ -44,7 +44,7 @@ class CourseController {
             const { page, per_page, trending, level, category_id, tag_id, q } = req.query
             const { access_token } = req.cookies
 
-            const decoded = decodedToken({ token: access_token })
+            const decoded = decodedToken(access_token)
 
             const { courses, total } = await CourseService.getCourses({
                 page: Number(page),
@@ -118,6 +118,19 @@ class CourseController {
         })
 
         res.status(201).json(responseData(lesson))
+    }
+
+    // [GET] /courses/:course_id
+    getCourseById = async (req: GetCourseByIdRequest, res: Response) => {
+        const { course_id } = req.params
+
+        const { access_token } = req.cookies
+
+        const decoded = decodedToken(access_token)
+
+        const course = await CourseService.getCourseById({ course_id, currentUserId: decoded?.sub })
+
+        res.json(responseData(course))
     }
 }
 

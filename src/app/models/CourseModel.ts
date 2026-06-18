@@ -2,6 +2,7 @@ import { CreationOptional, DataTypes, InferAttributes, InferCreationAttributes, 
 import { v7 as uuidv7 } from 'uuid'
 
 import { sequelize } from '../../config/database'
+import Chapter from './ChapterModel'
 import { resolveStorageUrl } from './helpers/resolveStorageUrl'
 import { CourseLevel, CourseStatus } from '~/types/course.type'
 
@@ -26,6 +27,7 @@ class Course extends Model<InferAttributes<Course>, InferCreationAttributes<Cour
      */
     declare thumbnail_url: string | null
     declare is_joined?: boolean
+    declare chapters?: Chapter[] | null
 
     static associate(models: any) {
         this.belongsTo(models.CourseCategory, { foreignKey: 'category_id', as: 'category' })
