@@ -9,22 +9,22 @@ module.exports = {
          * Example:
          * await queryInterface.createTable('users', { id: Sequelize.INTEGER });
          */
-        await queryInterface.createTable('chapter_lessons', {
+        await queryInterface.createTable('user_lesson_codes', {
             id: {
                 type: Sequelize.UUID,
                 primaryKey: true,
             },
-            chapter_id: {
+            lesson_id: {
                 type: Sequelize.UUID,
                 allowNull: false,
                 references: {
-                    model: 'course_chapters',
+                    model: 'lessons',
                     key: 'id',
                 },
                 onUpdate: 'CASCADE',
                 onDelete: 'CASCADE',
             },
-            uploaded_by: {
+            user_id: {
                 type: Sequelize.UUID,
                 allowNull: false,
                 references: {
@@ -34,36 +34,13 @@ module.exports = {
                 onUpdate: 'CASCADE',
                 onDelete: 'CASCADE',
             },
-            title: {
+            file_name: {
                 type: Sequelize.STRING,
                 allowNull: false,
             },
-            content: {
+            code: {
                 type: Sequelize.TEXT,
                 allowNull: false,
-            },
-            duration: {
-                type: Sequelize.INTEGER,
-                allowNull: true,
-            },
-            order: {
-                type: Sequelize.INTEGER,
-                allowNull: false,
-                defaultValue: 0,
-            },
-            thumbnail_url: {
-                type: Sequelize.STRING,
-                allowNull: true,
-            },
-            video_url: {
-                type: Sequelize.STRING,
-                allowNull: true,
-                comment: 'Video url can be null when lesson is task, quiz.',
-            },
-            video_provider: {
-                type: Sequelize.ENUM('YOUTUBE', 'UPLOAD'),
-                allowNull: true,
-                comment: 'Video provider can be null when lesson is task, quiz.',
             },
             created_at: {
                 type: Sequelize.DATE,
@@ -85,6 +62,5 @@ module.exports = {
          * Example:
          * await queryInterface.dropTable('users');
          */
-        await queryInterface.dropTable('chapter_lessons')
     },
 }

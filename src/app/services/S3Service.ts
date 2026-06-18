@@ -105,8 +105,6 @@ class S3Service {
             return uploadInfo.object_key
         } catch (error) {
             return handleServiceError(error)
-        } finally {
-            await redisClient.del(`s3_upload_id:${uploadId}`)
         }
     }
 }

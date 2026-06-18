@@ -1,0 +1,20 @@
+info:
+  name: Create chapter
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{API_ENDPOINT}}/courses/019ea7ea-aaf6-7cc0-a82a-7a26031e5a6b/chapters"
+  body:
+    type: form-urlencoded
+    data:
+      - name: title
+        value: Giới thiệu
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

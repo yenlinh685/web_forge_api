@@ -1,14 +1,19 @@
 import { sequelize } from '../../config/database'
 import associations from './association'
 import ChapterLesson from './ChapterLessonModel'
+import Chapter from './ChapterModel'
 import CourseCategory from './CourseCategoryModel'
-import CourseChapter from './CourseChapterModel'
 import Course from './CourseModel'
 import CourseTag from './CourseTagModel'
+import LessonCodingFile from './LessonCodingFileModel'
+import LessonCoding from './LessonCodingModel'
+import LessonQuestion from './LessonQuestionModel'
+import LessonVideo from './LessonVideoModel'
 import Notification from './NotificationModel'
 import NotificationRecipient from './NotificationRecipientModel'
 import RefreshToken from './RefreshTokenModel'
 import UserCourse from './UserCourseModel'
+import UserLessonCode from './UserLessonCodeModel'
 import User from './UserModel'
 
 associations()
@@ -23,14 +28,19 @@ sequelize
 
 // Export all models (required in association)
 export {
+    Chapter,
     ChapterLesson,
     Course,
     CourseCategory,
-    CourseChapter,
     CourseTag,
+    LessonCoding,
+    LessonCodingFile,
+    LessonQuestion,
+    LessonVideo,
     Notification,
     NotificationRecipient,
     RefreshToken,
     User,
     UserCourse,
+    UserLessonCode,
 }

@@ -9,16 +9,26 @@ module.exports = {
          * Example:
          * await queryInterface.createTable('users', { id: Sequelize.INTEGER });
          */
-        await queryInterface.createTable('course_chapters', {
+        await queryInterface.createTable('lessons', {
             id: {
                 type: Sequelize.UUID,
                 primaryKey: true,
             },
-            course_id: {
+            chapter_id: {
                 type: Sequelize.UUID,
                 allowNull: false,
                 references: {
-                    model: 'courses',
+                    model: 'chapters',
+                    key: 'id',
+                },
+                onUpdate: 'CASCADE',
+                onDelete: 'CASCADE',
+            },
+            uploaded_by: {
+                type: Sequelize.UUID,
+                allowNull: false,
+                references: {
+                    model: 'users',
                     key: 'id',
                 },
                 onUpdate: 'CASCADE',
@@ -27,6 +37,24 @@ module.exports = {
             title: {
                 type: Sequelize.STRING,
                 allowNull: false,
+            },
+            content: {
+                type: Sequelize.TEXT,
+                allowNull: false,
+            },
+            duration: {
+                type: Sequelize.INTEGER,
+                allowNull: true,
+            },
+            order: {
+                type: Sequelize.INTEGER,
+                allowNull: false,
+                defaultValue: 0,
+            },
+            type: {
+                type: Sequelize.ENUM('VIDEO', 'CODING', 'QUESTION'),
+                allowNull: false,
+                defaultValue: 'VIDEO',
             },
             created_at: {
                 type: Sequelize.DATE,
@@ -48,6 +76,6 @@ module.exports = {
          * Example:
          * await queryInterface.dropTable('users');
          */
-        await queryInterface.dropTable('course_chapters')
+        await queryInterface.dropTable('chapter_lessons')
     },
 }

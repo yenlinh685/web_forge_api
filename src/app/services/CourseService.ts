@@ -2,7 +2,7 @@ import { pickBy } from 'lodash'
 import slugify from 'slugify'
 
 import { BadRequestError, NotFoundError } from '../errors/errors'
-import { Course, CourseCategory, CourseTag } from '../models'
+import { Chapter, Course, CourseCategory, CourseTag } from '../models'
 import S3Service from './S3Service'
 import { sequelize } from '~/config/database'
 import handleServiceError from '~/utils/handleServiceError'
@@ -49,7 +49,7 @@ class CourseService {
             /**
              * validate upload id
              */
-            const objectKey = await S3Service.verifyUploadId({ uploadId: upload_id, currentUserId })
+            const objectKey = await S3Service.verifyUploadId({ uploadId: upload_id, currentUserId, folder: 'courses' })
 
             /**
              * check if title and slug is exist
@@ -200,6 +200,44 @@ class CourseService {
             const tags = await CourseTag.findAll()
 
             return tags
+        } catch (error) {
+            return handleServiceError(error)
+        }
+    }
+
+    createChapter = async ({ title, course_id }: { title: string; course_id: string }) => {
+        try {
+            const [hasChapter, hasCourse] = await Promise.all([
+                Chapter.findOne({
+                    where: {
+                        title,
+                        course_id,
+                    },
+                }),
+                Course.findByPk(course_id),
+            ])
+
+            if (!hasCourse) {
+                throw new NotFoundError({ message: 'Khóa học không tồn tại' })
+            }
+
+            if (hasChapter) {
+                throw new BadRequestError({ message: 'Chương đã tồn tại' })
+            }
+
+            const lastChapter = await Chapter.findOne({
+                where: { course_id },
+                order: [['order', 'DESC']],
+                attributes: ['order'],
+            })
+
+            const chapter = await Chapter.create({
+                title,
+                course_id,
+                order: (lastChapter?.get('order') || 0) + 10,
+            })
+
+            return chapter
         } catch (error) {
             return handleServiceError(error)
         }

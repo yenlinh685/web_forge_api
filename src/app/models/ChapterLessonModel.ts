@@ -2,7 +2,8 @@ import { CreationOptional, DataTypes, InferAttributes, InferCreationAttributes, 
 import { v7 as uuidv7 } from 'uuid'
 
 import { sequelize } from '../../config/database'
-import { VideoProvider } from '~/types/course.type'
+
+export type LessonType = 'VIDEO' | 'CODING' | 'QUESTION'
 
 class ChapterLesson extends Model<InferAttributes<ChapterLesson>, InferCreationAttributes<ChapterLesson>> {
     declare id: CreationOptional<string>
@@ -12,15 +13,17 @@ class ChapterLesson extends Model<InferAttributes<ChapterLesson>, InferCreationA
     declare content: string
     declare duration: number | null
     declare order: CreationOptional<number>
-    declare thumbnail_url: string | null
-    declare video_url: string | null
-    declare video_provider: VideoProvider | null
+    declare type: CreationOptional<LessonType>
     declare created_at?: Date
     declare updated_at?: Date
 
     static associate(models: any) {
-        this.belongsTo(models.CourseChapter, { foreignKey: 'chapter_id', as: 'chapter' })
+        this.belongsTo(models.Chapter, { foreignKey: 'chapter_id', as: 'chapter' })
         this.belongsTo(models.User, { foreignKey: 'uploaded_by', as: 'uploader' })
+        this.hasOne(models.LessonVideo, { foreignKey: 'lesson_id', as: 'video' })
+        this.hasOne(models.LessonCoding, { foreignKey: 'lesson_id', as: 'coding' })
+        this.hasOne(models.LessonQuestion, { foreignKey: 'lesson_id', as: 'question' })
+        this.hasMany(models.UserLessonCode, { foreignKey: 'lesson_id', as: 'user_codes' })
     }
 }
 
@@ -36,7 +39,7 @@ ChapterLesson.init(
             type: DataTypes.UUID,
             allowNull: false,
             references: {
-                model: 'course_chapters',
+                model: 'chapters',
                 key: 'id',
             },
             onDelete: 'CASCADE',
@@ -69,21 +72,14 @@ ChapterLesson.init(
             allowNull: false,
             defaultValue: 0,
         },
-        thumbnail_url: {
-            type: DataTypes.STRING,
-            allowNull: true,
-        },
-        video_url: {
-            type: DataTypes.STRING,
-            allowNull: true,
-        },
-        video_provider: {
-            type: DataTypes.ENUM('YOUTUBE', 'VIMEO', 'UPLOAD'),
-            allowNull: true,
+        type: {
+            type: DataTypes.ENUM('VIDEO', 'CODING', 'QUESTION'),
+            allowNull: false,
+            defaultValue: 'VIDEO',
         },
     },
     {
-        tableName: 'chapter_lessons',
+        tableName: 'lessons',
         sequelize,
     },
 )

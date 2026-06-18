@@ -3,20 +3,20 @@ import { v7 as uuidv7 } from 'uuid'
 
 import { sequelize } from '../../config/database'
 
-class CourseChapter extends Model<InferAttributes<CourseChapter>, InferCreationAttributes<CourseChapter>> {
+class LessonCodingFile extends Model<InferAttributes<LessonCodingFile>, InferCreationAttributes<LessonCodingFile>> {
     declare id: CreationOptional<string>
-    declare course_id: string
-    declare title: string
+    declare coding_id: string
+    declare file_name: string
+    declare code: string
     declare created_at?: Date
     declare updated_at?: Date
 
     static associate(models: any) {
-        this.belongsTo(models.Course, { foreignKey: 'course_id', as: 'course' })
-        this.hasMany(models.ChapterLesson, { foreignKey: 'chapter_id', as: 'lessons' })
+        this.belongsTo(models.LessonCoding, { foreignKey: 'coding_id', as: 'coding' })
     }
 }
 
-CourseChapter.init(
+LessonCodingFile.init(
     {
         id: {
             type: DataTypes.UUID,
@@ -24,25 +24,29 @@ CourseChapter.init(
             allowNull: false,
             defaultValue: uuidv7,
         },
-        course_id: {
+        coding_id: {
             type: DataTypes.UUID,
             allowNull: false,
             references: {
-                model: 'courses',
+                model: 'lesson_codings',
                 key: 'id',
             },
             onDelete: 'CASCADE',
             onUpdate: 'CASCADE',
         },
-        title: {
+        file_name: {
             type: DataTypes.STRING,
+            allowNull: false,
+        },
+        code: {
+            type: DataTypes.TEXT,
             allowNull: false,
         },
     },
     {
-        tableName: 'course_chapters',
+        tableName: 'lesson_coding_files',
         sequelize,
     },
 )
 
-export default CourseChapter
+export default LessonCodingFile
