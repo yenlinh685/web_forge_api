@@ -1,4 +1,5 @@
 import { S3Folder } from './s3.type'
+import { User } from '~/app/models'
 
 export interface RedisSchema {
     forgot_password_token: { token: string; created_at: string }
@@ -13,4 +14,5 @@ export interface RedisSchema {
         object_key: string
         folder: S3Folder
     }
+    user: User
 }

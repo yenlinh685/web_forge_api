@@ -28,7 +28,22 @@ const verifyToken = async (req: IRequest, res: any, next: NextFunction) => {
 
             const userId = decoded.sub as string
 
-            const user = await User.findByPk(userId)
+            // check user in redis
+            const userCache = await redisClient.get(`user:${userId}`)
+
+            let user: User | null = null
+
+            if (userCache) {
+                user = userCache
+            } else {
+                user = await User.findByPk(userId)
+
+                if (user) {
+                    await redisClient.set(`user:${userId}`, user, {
+                        EX: 60 * 5, // 5 minutes
+                    })
+                }
+            }
 
             if (user?.is_blocked) {
                 clearCookie({ res, cookies: ['access_token', 'refresh_token'], req })
