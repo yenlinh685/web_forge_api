@@ -12,6 +12,7 @@ import {
     LessonCodingFile,
     LessonQuestion,
     LessonVideo,
+    UserLessonProgress,
 } from '../models'
 import Lesson from '../models/LessonModel'
 import { createLessonSchema } from '../validators/api/lessonSchema'
@@ -418,6 +419,21 @@ class CourseService {
                 where: {
                     id: course_id,
                 },
+                attributes: {
+                    include: [
+                        [
+                            sequelize.literal(`
+                            (
+                                SELECT 1
+                                FROM user_courses
+                                WHERE user_courses.user_id = ${sequelize.escape(currentUserId || '')}
+                                AND user_courses.course_id = Course.id
+                            )
+                        `),
+                            'is_joined',
+                        ],
+                    ],
+                },
                 include: [
                     {
                         model: Chapter,
@@ -434,11 +450,20 @@ class CourseService {
                                         as: 'video',
                                         attributes: ['duration'],
                                     },
+                                    {
+                                        model: UserLessonProgress,
+                                        as: 'progress',
+                                        where: {
+                                            user_id: currentUserId || '',
+                                        },
+                                        required: false,
+                                    },
                                 ],
                             },
                         ],
                     },
                 ],
+                logging: console.log,
             })
 
             if (!course) {
