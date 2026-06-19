@@ -25,6 +25,12 @@ export const getCourseBySlugSchema = z.object({
     }),
 })
 
+export const registerCourseSchema = z.object({
+    params: z.object({
+        course_id: z.uuidv7({ error: 'Mã khóa học không hợp lệ, phải là UUIDV7' }),
+    }),
+})
+
 export const getCoursesSchema = z.object({
     query: paginationSchema.shape.query.extend({
         trending: z.coerce
@@ -45,3 +51,4 @@ export const getCoursesSchema = z.object({
 export type CreateCourseRequest = TypedRequest<z.infer<typeof createCourseSchema>['body']>
 export type GetCoursesRequest = TypedRequest<any, any, z.infer<typeof getCoursesSchema>['query']>
 export type GetCourseByIdRequest = TypedRequest<any, z.infer<typeof getCourseBySlugSchema>['params']>
+export type RegisterCourseRequest = TypedRequest<any, z.infer<typeof registerCourseSchema>['params']>

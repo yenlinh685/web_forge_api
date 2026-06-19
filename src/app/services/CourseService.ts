@@ -2,7 +2,7 @@ import { pickBy } from 'lodash'
 import slugify from 'slugify'
 import { z } from 'zod'
 
-import { BadRequestError, ConflictError, NotFoundError } from '../errors/errors'
+import { BadRequestError, ConflictError, NotFoundError, UnauthorizedError } from '../errors/errors'
 import {
     Chapter,
     Course,
@@ -13,6 +13,7 @@ import {
     LessonQuestion,
     LessonVideo,
     User,
+    UserCourse,
     UserLessonProgress,
 } from '../models'
 import Lesson from '../models/LessonModel'
@@ -485,6 +486,45 @@ class CourseService {
                 }, 0)
 
                 chapter.setDataValue('duration', total_duration_in_seconds)
+            })
+
+            return course
+        } catch (error) {
+            return handleServiceError(error)
+        }
+    }
+
+    registerCourse = async ({ course_id, currentUserId }: { course_id: string; currentUserId?: string }) => {
+        try {
+            if (!currentUserId) {
+                throw new UnauthorizedError({ message: 'Unauthorized' })
+            }
+
+            // check if course is not exit
+
+            const course = await Course.findByPk(course_id)
+
+            if (!course) {
+                throw new NotFoundError({ message: 'Khóa học không tồn tại' })
+            }
+
+            // check if user registered this course
+
+            const userCourse = await UserCourse.findOne({
+                where: {
+                    user_id: currentUserId,
+                    course_id,
+                },
+            })
+
+            if (userCourse) {
+                throw new ConflictError({ message: 'Bạn đã đăng ký khóa học này' })
+            }
+
+            await UserCourse.create({
+                user_id: currentUserId,
+                course_id,
+                status: 'ENROLLED',
             })
 
             return course

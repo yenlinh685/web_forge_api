@@ -5,7 +5,12 @@ import { validate } from '~/app/middlewares/validate'
 import VerifyAdmin from '~/app/middlewares/verifyAdmin'
 import verifyToken from '~/app/middlewares/verifyToken'
 import { createChapterSchema } from '~/app/validators/api/chapterSchema'
-import { createCourseSchema, getCourseBySlugSchema, getCoursesSchema } from '~/app/validators/api/courseSchema'
+import {
+    createCourseSchema,
+    getCourseBySlugSchema,
+    getCoursesSchema,
+    registerCourseSchema,
+} from '~/app/validators/api/courseSchema'
 import { createLessonSchema } from '~/app/validators/api/lessonSchema'
 
 const router = express.Router()
@@ -15,6 +20,7 @@ router.post('/', verifyToken, VerifyAdmin, validate(createCourseSchema), CourseC
 router.get('/categories', CourseController.getCategories)
 router.get('/tags', CourseController.getAllTags)
 router.get('/:slug', validate(getCourseBySlugSchema), CourseController.getCourseBySlug)
+router.post('/:course_id/register', verifyToken, validate(registerCourseSchema), CourseController.registerCourse)
 
 // chapter
 router.post(

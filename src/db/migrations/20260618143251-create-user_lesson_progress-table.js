@@ -36,9 +36,9 @@ module.exports = {
                 onDelete: 'CASCADE',
             },
             status: {
-                type: Sequelize.ENUM('NOT_STARTED', 'IN_PROGRESS', 'COMPLETED'),
+                type: Sequelize.ENUM('IN_PROGRESS', 'COMPLETED'),
                 allowNull: false,
-                defaultValue: 'NOT_STARTED',
+                defaultValue: 'IN_PROGRESS',
             },
             completed_at: {
                 type: Sequelize.DATE,

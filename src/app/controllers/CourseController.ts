@@ -5,7 +5,12 @@ import { UnauthorizedError } from '../errors/errors'
 import { responseData, responsePagination } from '../schemas/response'
 import CourseService from '../services/CourseService'
 import { CreateChapterRequest } from '../validators/api/chapterSchema'
-import { CreateCourseRequest, GetCourseByIdRequest, GetCoursesRequest } from '../validators/api/courseSchema'
+import {
+    CreateCourseRequest,
+    GetCourseByIdRequest,
+    GetCoursesRequest,
+    RegisterCourseRequest,
+} from '../validators/api/courseSchema'
 import { CreateLessonRequest } from '../validators/api/lessonSchema'
 
 class CourseController {
@@ -131,6 +136,16 @@ class CourseController {
         const course = await CourseService.getCourseById({ slug, currentUserId: decoded?.sub })
 
         res.json(responseData(course))
+    }
+
+    registerCourse = async (req: RegisterCourseRequest, res: Response) => {
+        const { course_id } = req.params
+
+        const decoded = req.decoded
+
+        const course = await CourseService.registerCourse({ course_id, currentUserId: decoded?.sub })
+
+        res.status(201).json(responseData(course))
     }
 }
 
