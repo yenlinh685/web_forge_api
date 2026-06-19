@@ -12,6 +12,7 @@ import {
     LessonCodingFile,
     LessonQuestion,
     LessonVideo,
+    User,
     UserLessonProgress,
 } from '../models'
 import Lesson from '../models/LessonModel'
@@ -413,11 +414,11 @@ class CourseService {
         }
     }
 
-    getCourseById = async ({ course_id, currentUserId }: { course_id: string; currentUserId?: string }) => {
+    getCourseById = async ({ slug, currentUserId }: { slug: string; currentUserId?: string }) => {
         try {
             const course = await Course.findOne({
                 where: {
-                    id: course_id,
+                    slug,
                 },
                 attributes: {
                     include: [
@@ -462,8 +463,11 @@ class CourseService {
                             },
                         ],
                     },
+                    {
+                        model: User,
+                        as: 'creator',
+                    },
                 ],
-                logging: console.log,
             })
 
             if (!course) {

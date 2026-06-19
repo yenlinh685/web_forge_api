@@ -19,6 +19,7 @@ class Course extends Model<InferAttributes<Course>, InferCreationAttributes<Cour
     declare sort_order: CreationOptional<number>
     declare slug: string
     declare student_count: CreationOptional<number>
+    declare created_by: string | null
     declare created_at?: Date
     declare updated_at?: Date
 
@@ -32,6 +33,7 @@ class Course extends Model<InferAttributes<Course>, InferCreationAttributes<Cour
     static associate(models: any) {
         this.belongsTo(models.CourseCategory, { foreignKey: 'category_id', as: 'category' })
         this.belongsTo(models.CourseTag, { foreignKey: 'tag_id', as: 'tag' })
+        this.belongsTo(models.User, { foreignKey: 'created_by', as: 'creator' })
         this.hasMany(models.UserCourse, { foreignKey: 'course_id', as: 'user_courses' })
         this.hasMany(models.Chapter, { foreignKey: 'course_id', as: 'chapters' })
     }
@@ -117,6 +119,17 @@ Course.init(
             type: DataTypes.INTEGER,
             allowNull: false,
             defaultValue: 0,
+        },
+        created_by: {
+            type: DataTypes.UUID,
+            allowNull: true,
+            defaultValue: null,
+            references: {
+                model: 'users',
+                key: 'id',
+            },
+            onDelete: 'SET NULL',
+            onUpdate: 'CASCADE',
         },
 
         // Virtual fields

@@ -121,14 +121,14 @@ class CourseController {
     }
 
     // [GET] /courses/:course_id
-    getCourseById = async (req: GetCourseByIdRequest, res: Response) => {
-        const { course_id } = req.params
+    getCourseBySlug = async (req: GetCourseByIdRequest, res: Response) => {
+        const { slug } = req.params
 
         const { access_token } = req.cookies
 
         const decoded = decodedToken(access_token)
 
-        const course = await CourseService.getCourseById({ course_id, currentUserId: decoded?.sub })
+        const course = await CourseService.getCourseById({ slug, currentUserId: decoded?.sub })
 
         res.json(responseData(course))
     }

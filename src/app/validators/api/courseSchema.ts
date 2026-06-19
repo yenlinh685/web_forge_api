@@ -19,9 +19,9 @@ export const createCourseSchema = z.object({
     }),
 })
 
-export const getCourseByIdSchema = z.object({
+export const getCourseBySlugSchema = z.object({
     params: z.object({
-        course_id: z.uuidv7({ error: 'Mã khóa học không hợp lệ, phải là UUIDV7' }),
+        slug: z.string({ error: 'Vui lòng nhập slug khóa học' }).trim(),
     }),
 })
 
@@ -44,4 +44,4 @@ export const getCoursesSchema = z.object({
 
 export type CreateCourseRequest = TypedRequest<z.infer<typeof createCourseSchema>['body']>
 export type GetCoursesRequest = TypedRequest<any, any, z.infer<typeof getCoursesSchema>['query']>
-export type GetCourseByIdRequest = TypedRequest<any, z.infer<typeof getCourseByIdSchema>['params']>
+export type GetCourseByIdRequest = TypedRequest<any, z.infer<typeof getCourseBySlugSchema>['params']>
