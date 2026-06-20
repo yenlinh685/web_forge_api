@@ -4,7 +4,7 @@ import { v7 as uuidv7 } from 'uuid'
 import { sequelize } from '../../config/database'
 import Chapter from './ChapterModel'
 import { resolveStorageUrl } from './helpers/resolveStorageUrl'
-import { CourseLevel, CourseStatus } from '~/types/course.type'
+import { COURSE_LEVELS, COURSE_STATUS, CourseLevel, CourseStatus } from '~/types/course.type'
 
 class Course extends Model<InferAttributes<Course>, InferCreationAttributes<Course>> {
     declare id: CreationOptional<string>
@@ -58,7 +58,7 @@ Course.init(
             onUpdate: 'CASCADE',
         },
         level: {
-            type: DataTypes.ENUM('BEGINNER', 'INTERMEDIATE', 'ADVANCED'),
+            type: DataTypes.ENUM(...Object.values(COURSE_LEVELS)),
             allowNull: false,
         },
         title: {
@@ -91,7 +91,7 @@ Course.init(
             },
         },
         status: {
-            type: DataTypes.ENUM('PUBLISHED', 'ARCHIVED'),
+            type: DataTypes.ENUM(...Object.values(COURSE_STATUS)),
             allowNull: false,
             defaultValue: 'PUBLISHED',
         },

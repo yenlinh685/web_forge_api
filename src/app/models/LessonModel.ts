@@ -6,8 +6,7 @@ import LessonCoding from './LessonCodingModel'
 import LessonQuestion from './LessonQuestionModel'
 import LessonVideo from './LessonVideoModel'
 import UserLessonCode from './UserLessonCodeModel'
-
-export type LessonType = 'VIDEO' | 'CODING' | 'QUESTION'
+import { LESSON_TYPE, type LessonType } from '~/types/lesson.type'
 
 class Lesson extends Model<InferAttributes<Lesson>, InferCreationAttributes<Lesson>> {
     declare id: CreationOptional<string>
@@ -83,7 +82,7 @@ Lesson.init(
             defaultValue: 0,
         },
         type: {
-            type: DataTypes.ENUM('VIDEO', 'CODING', 'QUESTION'),
+            type: DataTypes.ENUM(...Object.values(LESSON_TYPE)),
             allowNull: false,
             defaultValue: 'VIDEO',
         },

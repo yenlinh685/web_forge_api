@@ -19,22 +19,15 @@ import { sequelize } from '~/config/database'
 import handleServiceError from '~/utils/handleServiceError'
 
 class LessonService {
-    createLesson = async ({
-        type,
-        content,
-        title,
-        detail,
-        course_id,
-        chapter_id,
-        currentUserId,
-    }: {
-        content: string
-        title: string
-        course_id: string
-        chapter_id: string
-        currentUserId: string
-    } & z.infer<typeof createLessonSchema>['body']) => {
+    createLesson = async (
+        data: {
+            course_id: string
+            chapter_id: string
+            currentUserId: string
+        } & z.infer<typeof createLessonSchema>['body'],
+    ) => {
         try {
+            const { type, content, title, course_id, chapter_id, currentUserId } = data
             // validate course_id and chapter_id
             const [hasCourse, hasChapter] = await Promise.all([
                 Course.findByPk(course_id),
@@ -92,7 +85,7 @@ class LessonService {
                 switch (type) {
                     case 'VIDEO':
                         {
-                            const { video_path, duration, upload_id, video_provider } = detail
+                            const { video_path, duration, upload_id, video_provider } = data.detail
 
                             const objectKey = await S3Service.verifyUploadId({
                                 uploadId: upload_id,
@@ -117,7 +110,7 @@ class LessonService {
                         break
                     case 'CODING':
                         {
-                            const { files, hints, test_cases, description } = detail
+                            const { files, hints, test_cases, description } = data.detail
 
                             const codingDetail = await LessonCoding.create(
                                 {
@@ -148,7 +141,7 @@ class LessonService {
                         break
                     case 'QUESTION':
                         {
-                            const { options, question, answer } = detail
+                            const { options, question, answer } = data.detail
 
                             await LessonQuestion.create(
                                 {

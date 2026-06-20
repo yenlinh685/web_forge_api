@@ -56,6 +56,11 @@ export const createLessonSchema = z.object({
             content: z.string().min(1, { message: 'Nội dung không được để trống' }),
             detail: questionSchema,
         }),
+        z.object({
+            type: z.literal('DOCUMENT'),
+            title: z.string().min(1, { message: 'Tiêu đề không được để trống' }),
+            content: z.string().min(1, { message: 'Nội dung không được để trống' }),
+        }),
     ]),
 })
 
@@ -67,4 +72,3 @@ export const getLessonByIdSchema = z.object({
 
 export type CreateLessonRequest = TypedRequest<z.infer<typeof createLessonSchema>['body']>
 export type GetLessonByIdRequest = TypedRequest<any, z.infer<typeof getLessonByIdSchema>['params']>
-export type LessonDetail = z.infer<typeof createLessonSchema>['body']['detail']
