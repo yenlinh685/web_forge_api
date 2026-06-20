@@ -105,26 +105,6 @@ class CourseController {
         res.status(201).json(responseData(chapter))
     }
 
-    // [POST] /courses/:course_id/chapters/:chapter_id/lessons
-    createLesson = async (req: CreateLessonRequest, res: Response) => {
-        const { course_id, chapter_id } = req.params
-
-        const decoded = req.decoded
-
-        if (!decoded) {
-            throw new UnauthorizedError({ message: 'Unauthorized' })
-        }
-
-        const lesson = await CourseService.createLesson({
-            ...req.body,
-            course_id,
-            chapter_id,
-            currentUserId: decoded.sub,
-        })
-
-        res.status(201).json(responseData(lesson))
-    }
-
     // [GET] /courses/:course_id
     getCourseBySlug = async (req: GetCourseByIdRequest, res: Response) => {
         const { slug } = req.params

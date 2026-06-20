@@ -33,6 +33,10 @@ const questionSchema = z.object({
 })
 
 export const createLessonSchema = z.object({
+    query: z.object({
+        course_id: z.uuidv4('course id phải là uuidv4 hợp lệ'),
+        chapter_id: z.uuidv4('chapter id phải là uuidv4 hợp lệ'),
+    }),
     body: z.discriminatedUnion('type', [
         z.object({
             type: z.literal('VIDEO'),

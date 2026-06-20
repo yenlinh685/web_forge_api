@@ -1,0 +1,30 @@
+import { Response } from 'express'
+
+import { UnauthorizedError } from '../errors/errors'
+import { responseData } from '../schemas/response'
+import LessonService from '../services/LessonService'
+import { CreateLessonRequest } from '../validators/api/lessonSchema'
+
+class LessonController {
+    // [POST] /lessons?course_id=&chapter_id=
+    createLesson = async (req: CreateLessonRequest, res: Response) => {
+        const { course_id, chapter_id } = req.query
+
+        const decoded = req.decoded
+
+        if (!decoded) {
+            throw new UnauthorizedError({ message: 'Unauthorized' })
+        }
+
+        const lesson = await LessonService.createLesson({
+            ...req.body,
+            course_id,
+            chapter_id,
+            currentUserId: decoded.sub,
+        })
+
+        res.status(201).json(responseData(lesson))
+    }
+}
+
+export default new LessonController()

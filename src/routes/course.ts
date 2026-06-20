@@ -11,7 +11,6 @@ import {
     getCoursesSchema,
     registerCourseSchema,
 } from '~/app/validators/api/courseSchema'
-import { createLessonSchema } from '~/app/validators/api/lessonSchema'
 
 const router = express.Router()
 
@@ -29,15 +28,6 @@ router.post(
     VerifyAdmin,
     validate(createChapterSchema),
     CourseController.createChapter,
-)
-
-// lesson
-router.post(
-    '/:course_id/chapters/:chapter_id/lessons',
-    verifyToken,
-    VerifyAdmin,
-    validate(createLessonSchema),
-    CourseController.createLesson,
 )
 
 export default router

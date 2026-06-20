@@ -2,6 +2,7 @@ import { Express, Request, Response } from 'express'
 
 import authRoute from './auth'
 import courseRoute from './course'
+import lessonRoute from './lesson'
 import meRoute from './me'
 import notificationRoute from './notification'
 import s3Route from './s3'
@@ -14,6 +15,7 @@ const route = (app: Express) => {
     app.use('/api/me', meRoute)
     app.use('/api/s3', s3Route)
     app.use('/api/courses', courseRoute)
+    app.use('/api/lessons', lessonRoute)
     app.use('/api/search', searchRoute)
     app.use('/api/notifications', notificationRoute)
     app.use('/api/stats', statsRoute)
