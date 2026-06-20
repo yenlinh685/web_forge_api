@@ -1,7 +1,17 @@
 import { z } from 'zod'
 
-import { ConflictError, NotFoundError } from '../errors/errors'
-import { Chapter, Course, LessonCoding, LessonCodingFile, LessonQuestion, LessonVideo } from '../models'
+import { ConflictError, ForBiddenError, NotFoundError, UnauthorizedError } from '../errors/errors'
+import {
+    Chapter,
+    Course,
+    LessonCoding,
+    LessonCodingFile,
+    LessonQuestion,
+    LessonVideo,
+    UserCourse,
+    UserLessonCode,
+    UserLessonProgress,
+} from '../models'
 import Lesson from '../models/LessonModel'
 import { createLessonSchema } from '../validators/api/lessonSchema'
 import S3Service from './S3Service'
@@ -159,6 +169,80 @@ class LessonService {
 
                 return lesson
             })
+
+            return lesson
+        } catch (error) {
+            return handleServiceError(error)
+        }
+    }
+
+    getLessonById = async ({ lessonId, currentUserId }: { lessonId: string; currentUserId?: string }) => {
+        try {
+            if (!currentUserId) {
+                throw new UnauthorizedError({ message: 'Unauthorized' })
+            }
+
+            const lesson = await Lesson.findByPk(lessonId, {
+                include: [
+                    {
+                        model: LessonVideo,
+                        as: 'video',
+                    },
+                    {
+                        model: LessonCoding,
+                        as: 'coding',
+                        include: [
+                            {
+                                model: LessonCodingFile,
+                                as: 'files',
+                            },
+                        ],
+                    },
+                    {
+                        model: LessonQuestion,
+                        as: 'question',
+                    },
+                    {
+                        model: UserLessonProgress,
+                        as: 'progress',
+                        where: {
+                            user_id: currentUserId,
+                        },
+                        required: false,
+                    },
+                ],
+            })
+
+            if (!lesson) {
+                throw new NotFoundError({ message: 'Không tìm thấy bài học' })
+            }
+
+            if (lesson.type === 'CODING') {
+                const userLessonCode = await UserLessonCode.findAll({
+                    where: {
+                        user_id: currentUserId,
+                        lesson_id: lessonId,
+                    },
+                })
+
+                lesson.setDataValue('user_codes', userLessonCode)
+            }
+
+            // check user is joined course
+            const chapter = await Chapter.findByPk(lesson.get('chapter_id'))
+
+            const courseId = chapter?.get('course_id')
+
+            const joinedCourse = await UserCourse.findOne({
+                where: {
+                    user_id: currentUserId,
+                    course_id: courseId,
+                },
+            })
+
+            if (!joinedCourse) {
+                throw new ForBiddenError({ message: 'Bạn chưa đăng ký khóa học này' })
+            }
 
             return lesson
         } catch (error) {

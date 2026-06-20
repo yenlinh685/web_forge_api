@@ -34,8 +34,8 @@ const questionSchema = z.object({
 
 export const createLessonSchema = z.object({
     query: z.object({
-        course_id: z.uuidv4('course id phải là uuidv4 hợp lệ'),
-        chapter_id: z.uuidv4('chapter id phải là uuidv4 hợp lệ'),
+        course_id: z.uuidv7('course id phải là uuidv7 hợp lệ'),
+        chapter_id: z.uuidv7('chapter id phải là uuidv7 hợp lệ'),
     }),
     body: z.discriminatedUnion('type', [
         z.object({
@@ -59,6 +59,12 @@ export const createLessonSchema = z.object({
     ]),
 })
 
-export type CreateLessonRequest = TypedRequest<z.infer<typeof createLessonSchema>['body']>
+export const getLessonByIdSchema = z.object({
+    params: z.object({
+        lesson_id: z.uuidv7('lesson id phải là uuidv7 hợp lệ'),
+    }),
+})
 
+export type CreateLessonRequest = TypedRequest<z.infer<typeof createLessonSchema>['body']>
+export type GetLessonByIdRequest = TypedRequest<any, z.infer<typeof getLessonByIdSchema>['params']>
 export type LessonDetail = z.infer<typeof createLessonSchema>['body']['detail']

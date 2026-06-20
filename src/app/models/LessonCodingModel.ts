@@ -14,7 +14,7 @@ class LessonCoding extends Model<InferAttributes<LessonCoding>, InferCreationAtt
 
     static associate(models: any) {
         this.belongsTo(models.Lesson, { foreignKey: 'lesson_id', as: 'lesson' })
-        this.hasMany(models.LessonCodingFile, { foreignKey: 'coding_id', as: 'coding_files' })
+        this.hasMany(models.LessonCodingFile, { foreignKey: 'coding_id', as: 'files' })
     }
 }
 

@@ -5,6 +5,7 @@ import { sequelize } from '../../config/database'
 import LessonCoding from './LessonCodingModel'
 import LessonQuestion from './LessonQuestionModel'
 import LessonVideo from './LessonVideoModel'
+import UserLessonCode from './UserLessonCodeModel'
 
 export type LessonType = 'VIDEO' | 'CODING' | 'QUESTION'
 
@@ -27,6 +28,7 @@ class Lesson extends Model<InferAttributes<Lesson>, InferCreationAttributes<Less
     declare video?: LessonVideo | null
     declare coding?: LessonCoding | null
     declare question?: LessonQuestion | null
+    declare user_codes?: UserLessonCode[] | null
 
     static associate(models: any) {
         this.belongsTo(models.Chapter, { foreignKey: 'chapter_id', as: 'chapter' })
