@@ -11,6 +11,7 @@ class LessonVideo extends Model<InferAttributes<LessonVideo>, InferCreationAttri
     declare thumbnail_path: string
     declare video_path: string
     declare video_provider: VideoProvider
+    declare video_id: string | null
     declare duration: number
     declare created_at?: Date
     declare updated_at?: Date
@@ -59,7 +60,7 @@ LessonVideo.init(
             },
         },
         video_path: {
-            // if provider is YOUTUBE, this is video_id, else this is file path
+            // this path for upload file path
             type: DataTypes.STRING,
             allowNull: false,
             get() {
@@ -77,9 +78,13 @@ LessonVideo.init(
                     case 'UPLOAD':
                         return resolveStorageUrl(path)
                     case 'YOUTUBE':
-                        return `https://www.youtube.com/watch?v=${path}`
+                        return `https://www.youtube.com/watch?v=${this.getDataValue('video_id')}`
                 }
             },
+        },
+        video_id: {
+            type: DataTypes.STRING,
+            allowNull: true,
         },
         video_provider: {
             type: DataTypes.ENUM('UPLOAD', 'YOUTUBE'),

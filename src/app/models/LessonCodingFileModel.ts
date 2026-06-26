@@ -8,6 +8,7 @@ class LessonCodingFile extends Model<InferAttributes<LessonCodingFile>, InferCre
     declare coding_id: string
     declare file_name: string
     declare code: string
+    declare read_only: boolean
     declare created_at?: Date
     declare updated_at?: Date
 
@@ -41,6 +42,11 @@ LessonCodingFile.init(
         code: {
             type: DataTypes.TEXT,
             allowNull: false,
+        },
+        read_only: {
+            type: DataTypes.BOOLEAN,
+            allowNull: false,
+            defaultValue: false,
         },
     },
     {

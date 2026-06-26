@@ -12,6 +12,7 @@ import LessonVideo from './LessonVideoModel'
 import Notification from './NotificationModel'
 import NotificationRecipient from './NotificationRecipientModel'
 import RefreshToken from './RefreshTokenModel'
+import TestCase from './TestCaseModel'
 import UserCourse from './UserCourseModel'
 import UserLessonCode from './UserLessonCodeModel'
 import UserLessonProgress from './UserLessonProgressModel'
@@ -41,6 +42,7 @@ export {
     Notification,
     NotificationRecipient,
     RefreshToken,
+    TestCase,
     User,
     UserCourse,
     UserLessonCode,

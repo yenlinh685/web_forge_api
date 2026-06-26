@@ -8,6 +8,7 @@ import {
     LessonCodingFile,
     LessonQuestion,
     LessonVideo,
+    TestCase,
     UserCourse,
     UserLessonCode,
     UserLessonProgress,
@@ -110,14 +111,12 @@ class LessonService {
                         break
                     case 'CODING':
                         {
-                            const { files, hints, test_cases, description } = data.detail
+                            const { files, hints, test_cases } = data.detail
 
                             const codingDetail = await LessonCoding.create(
                                 {
                                     lesson_id: lesson.id,
-                                    hints: JSON.stringify(hints),
-                                    test_cases: JSON.stringify(test_cases),
-                                    description,
+                                    hints,
                                 },
                                 {
                                     transaction: t,
@@ -127,15 +126,28 @@ class LessonService {
                             const codingId = codingDetail.get('id')
 
                             if (codingId) {
-                                const bulkData = files.map((file: any) => ({
+                                const bulkData = files.map((file) => ({
                                     coding_id: codingId,
                                     file_name: file.file_name,
-                                    code: file.code,
+                                    code: file.code || '',
+                                    read_only: file.read_only || false,
                                 }))
 
                                 await LessonCodingFile.bulkCreate(bulkData, {
                                     transaction: t,
                                 })
+
+                                if (test_cases) {
+                                    const testCaseData = test_cases.map((testCase) => ({
+                                        assertion: testCase.assertion,
+                                        name: testCase.name,
+                                        lesson_coding_id: codingId,
+                                    }))
+
+                                    await TestCase.bulkCreate(testCaseData, {
+                                        transaction: t,
+                                    })
+                                }
                             }
                         }
                         break
@@ -176,6 +188,34 @@ class LessonService {
             }
 
             const lesson = await Lesson.findByPk(lessonId, {
+                attributes: {
+                    include: [
+                        [
+                            sequelize.literal(`
+                                (
+                                    SELECT id 
+                                    FROM lessons 
+                                    WHERE id > Lesson.id
+                                    ORDER BY id ASC 
+                                    LIMIT 1
+                                )
+                            `),
+                            'next_lesson_id',
+                        ],
+                        [
+                            sequelize.literal(`
+                                (
+                                    SELECT id 
+                                    FROM lessons 
+                                    WHERE id < Lesson.id
+                                    ORDER BY id DESC 
+                                    LIMIT 1
+                                )
+                            `),
+                            'prev_lesson_id',
+                        ],
+                    ],
+                },
                 include: [
                     {
                         model: LessonVideo,
@@ -188,6 +228,10 @@ class LessonService {
                             {
                                 model: LessonCodingFile,
                                 as: 'files',
+                            },
+                            {
+                                model: TestCase,
+                                as: 'test_cases',
                             },
                         ],
                     },

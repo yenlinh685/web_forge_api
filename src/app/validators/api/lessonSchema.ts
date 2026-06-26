@@ -13,17 +13,24 @@ const videoSchema = z.object({
 })
 
 const codingSchema = z.object({
-    test_cases: z.string().optional(),
-    hints: z.array(z.string({ message: 'Vui lòng nhập gợi ý' })).optional(),
+    test_cases: z
+        .array(
+            z.object({
+                name: z.string().optional(),
+                assertion: z.string({ message: 'Vui lòng nhập logic của assertion' }),
+            }),
+        )
+        .optional(),
+    hints: z.string({ message: 'Vui lòng nhập gợi ý' }).optional(),
     files: z
         .array(
             z.object({
                 file_name: z.string().min(1),
                 code: z.string().optional(),
+                read_only: z.boolean().optional(),
             }),
         )
         .min(1, { message: 'Phải có ít nhất 1 file' }),
-    description: z.string().min(1, { message: 'Mô tả không được để trống' }),
 })
 
 const questionSchema = z.object({

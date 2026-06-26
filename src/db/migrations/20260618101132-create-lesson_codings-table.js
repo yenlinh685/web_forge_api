@@ -29,7 +29,7 @@ module.exports = {
                 allowNull: false,
             },
             hints: {
-                type: Sequelize.JSON,
+                type: Sequelize.STRING,
                 allowNull: true,
             },
             description: {
