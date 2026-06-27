@@ -62,5 +62,6 @@ module.exports = {
          * Example:
          * await queryInterface.dropTable('users');
          */
+        await queryInterface.dropTable('user_lesson_codes')
     },
 }

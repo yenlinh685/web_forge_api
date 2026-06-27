@@ -3,7 +3,7 @@ import { Response } from 'express'
 import { UnauthorizedError } from '../errors/errors'
 import { responseData } from '../schemas/response'
 import LessonService from '../services/LessonService'
-import { CreateLessonRequest, GetLessonByIdRequest } from '../validators/api/lessonSchema'
+import { CreateLessonRequest, GetLessonByIdRequest, SaveLessonCodeRequest } from '../validators/api/lessonSchema'
 
 class LessonController {
     // [POST] /lessons?course_id=&chapter_id=
@@ -35,6 +35,21 @@ class LessonController {
         const lesson = await LessonService.getLessonById({ lessonId: lesson_id, currentUserId: decoded?.sub })
 
         res.json(responseData(lesson))
+    }
+
+    saveLessonCode = async (req: SaveLessonCodeRequest, res: Response) => {
+        const { files } = req.body
+        const { lesson_id } = req.params
+
+        const decoded = req.decoded
+
+        const userCode = await LessonService.saveLessonCode({
+            lessonId: lesson_id,
+            currentUserId: decoded?.sub,
+            files,
+        })
+
+        res.json(responseData(userCode))
     }
 }
 

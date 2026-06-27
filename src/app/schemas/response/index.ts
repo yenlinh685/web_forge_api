@@ -17,7 +17,7 @@ interface ResponsePaginationBase {
 type ResponsePagination<T extends Record<string, unknown> = Record<string, unknown>> = ResponsePaginationBase & T
 
 export const responseData = <T>(data: T) => ({
-    data,
+    data: data ?? null,
 })
 
 export const responsePagination = <T extends Record<string, unknown>>({

@@ -21,7 +21,7 @@ const codingSchema = z.object({
             }),
         )
         .optional(),
-    hints: z.string({ message: 'Vui lòng nhập gợi ý' }).optional(),
+    hints: z.string({ message: 'Vui lòng nhập chuỗi gợi ý' }).optional(),
     files: z
         .array(
             z.object({
@@ -77,5 +77,25 @@ export const getLessonByIdSchema = z.object({
     }),
 })
 
+export const saveLessonCodeSchema = z.object({
+    body: z.object({
+        files: z
+            .array(
+                z.object({
+                    file_name: z.string().min(1),
+                    code: z.string(),
+                }),
+            )
+            .min(1, { message: 'Phải có ít nhất 1 file' }),
+    }),
+    params: z.object({
+        lesson_id: z.uuidv7('lesson id phải là uuidv7 hợp lệ'),
+    }),
+})
+
 export type CreateLessonRequest = TypedRequest<z.infer<typeof createLessonSchema>['body']>
 export type GetLessonByIdRequest = TypedRequest<any, z.infer<typeof getLessonByIdSchema>['params']>
+export type SaveLessonCodeRequest = TypedRequest<
+    z.infer<typeof saveLessonCodeSchema>['body'],
+    z.infer<typeof saveLessonCodeSchema>['params']
+>

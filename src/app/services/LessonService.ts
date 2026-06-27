@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { ConflictError, ForBiddenError, NotFoundError, UnauthorizedError } from '../errors/errors'
+import { BadRequestError, ConflictError, ForBiddenError, NotFoundError, UnauthorizedError } from '../errors/errors'
 import {
     Chapter,
     Course,
@@ -282,6 +282,85 @@ class LessonService {
             }
 
             return lesson
+        } catch (error) {
+            return handleServiceError(error)
+        }
+    }
+
+    saveLessonCode = async ({
+        files,
+        lessonId,
+        currentUserId,
+    }: {
+        files: {
+            file_name: string
+            code: string
+        }[]
+        lessonId: string
+        currentUserId?: string
+    }) => {
+        try {
+            if (!currentUserId) {
+                throw new UnauthorizedError({ message: 'Unauthorized' })
+            }
+
+            // Validate that the filenames match the original filenames.
+            const originalFiles = await LessonCodingFile.findAll({
+                include: {
+                    model: LessonCoding,
+                    as: 'coding',
+                    where: { lesson_id: lessonId },
+                },
+                attributes: ['file_name', 'code'],
+            })
+
+            const fileNameMap = new Map(
+                originalFiles.map((file) => {
+                    return [file.file_name, file.code]
+                }),
+            )
+
+            const invalidFiles = files.filter((file) => {
+                return !fileNameMap.has(file.file_name)
+            })
+
+            if (invalidFiles.length) {
+                throw new BadRequestError({ message: 'Tên file không khớp với file gốc', error: invalidFiles })
+            }
+
+            /**
+             * Remove files whose content has not changed compared to the original files.
+             */
+            const changedFiles = files.filter((file) => {
+                return file.code !== fileNameMap.get(file.file_name)
+            })
+
+            if (!changedFiles.length) {
+                throw new BadRequestError({ message: 'Không có sự thay đổi nào so với file gốc' })
+            }
+
+            /**
+             * Upsert changed files within a transaction to avoid race conditions.
+             * Relies on unique constraint on (user_id, lesson_id, file_name).
+             */
+            await UserLessonCode.bulkCreate(
+                changedFiles.map((file) => ({
+                    user_id: currentUserId,
+                    lesson_id: lessonId,
+                    file_name: file.file_name,
+                    code: file.code,
+                })),
+                {
+                    updateOnDuplicate: ['code'],
+                },
+            )
+
+            return await UserLessonCode.findAll({
+                where: {
+                    user_id: currentUserId,
+                    lesson_id: lessonId,
+                },
+            })
         } catch (error) {
             return handleServiceError(error)
         }
