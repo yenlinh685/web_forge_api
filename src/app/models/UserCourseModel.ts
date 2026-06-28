@@ -58,6 +58,11 @@ UserCourse.init(
     {
         tableName: 'user_courses',
         sequelize,
+        indexes: [
+            {
+                fields: ['user_id', 'course_id'],
+            },
+        ],
     },
 )
 

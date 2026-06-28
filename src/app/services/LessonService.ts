@@ -329,22 +329,11 @@ class LessonService {
             }
 
             /**
-             * Remove files whose content has not changed compared to the original files.
-             */
-            const changedFiles = files.filter((file) => {
-                return file.code !== fileNameMap.get(file.file_name)
-            })
-
-            if (!changedFiles.length) {
-                throw new BadRequestError({ message: 'Không có sự thay đổi nào so với file gốc' })
-            }
-
-            /**
-             * Upsert changed files within a transaction to avoid race conditions.
+             * Upsert files within a transaction to avoid race conditions.
              * Relies on unique constraint on (user_id, lesson_id, file_name).
              */
             await UserLessonCode.bulkCreate(
-                changedFiles.map((file) => ({
+                files.map((file) => ({
                     user_id: currentUserId,
                     lesson_id: lessonId,
                     file_name: file.file_name,

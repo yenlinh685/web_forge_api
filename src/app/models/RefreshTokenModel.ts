@@ -41,6 +41,12 @@ RefreshToken.init(
     {
         tableName: 'refresh_tokens',
         sequelize,
+        indexes: [
+            {
+                fields: ['user_id', 'refresh_token'],
+                name: 'refresh_token_idx',
+            },
+        ],
     },
 )
 

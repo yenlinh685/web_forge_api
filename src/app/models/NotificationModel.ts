@@ -1,4 +1,4 @@
-import { CreationOptional, DataTypes, InferAttributes, InferCreationAttributes, Model, Sequelize } from 'sequelize'
+import { CreationOptional, DataTypes, InferAttributes, InferCreationAttributes, Model } from 'sequelize'
 import { v7 as uuidv7 } from 'uuid'
 
 import { sequelize } from '../../config/database'
@@ -52,6 +52,11 @@ Notification.init(
     {
         tableName: 'notifications',
         sequelize,
+        indexes: [
+            {
+                fields: ['actor_id'],
+            },
+        ],
     },
 )
 

@@ -58,6 +58,13 @@ UserLessonCode.init(
     {
         tableName: 'user_lesson_codes',
         sequelize,
+        indexes: [
+            {
+                unique: true,
+                fields: ['lesson_id', 'user_id', 'file_name'],
+                name: 'user_lesson_codes_lesson_id_user_id_file_name_unique',
+            },
+        ],
     },
 )
 

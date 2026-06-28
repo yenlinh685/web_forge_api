@@ -153,6 +153,13 @@ Course.init(
                 status: 'PUBLISHED',
             },
         },
+        indexes: [
+            {
+                type: 'FULLTEXT',
+                fields: ['title', 'description'],
+                name: 'idx_courses_title_description_ft',
+            },
+        ],
     },
 )
 

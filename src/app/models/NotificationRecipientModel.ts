@@ -78,6 +78,14 @@ NotificationRecipient.init(
                 exclude: ['seen_at', 'read_at'],
             },
         },
+        indexes: [
+            {
+                fields: ['recipient_id', 'is_read'],
+            },
+            {
+                fields: ['recipient_id', 'is_seen'],
+            },
+        ],
     },
 )
 
