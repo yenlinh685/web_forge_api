@@ -34,9 +34,15 @@ const codingSchema = z.object({
 })
 
 const questionSchema = z.object({
-    question: z.string().min(1, { message: 'Câu hỏi không được để trống' }),
-    options: z.array(z.string()).min(2, { message: 'Phải có ít nhất 2 lựa chọn' }),
-    answer: z.number().int().min(0, { message: 'Đáp án không hợp lệ' }),
+    options: z
+        .array(
+            z.object({
+                option: z.string().min(1, { message: 'Nội dung lựa chọn không được để trống' }),
+                is_correct: z.boolean(),
+                explanation: z.string().optional().nullable(),
+            }),
+        )
+        .min(2, { message: 'Phải có ít nhất 2 lựa chọn' }),
 })
 
 export const createLessonSchema = z.object({

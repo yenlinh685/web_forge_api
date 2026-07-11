@@ -6,9 +6,9 @@ import { sequelize } from '../../config/database'
 class LessonQuestion extends Model<InferAttributes<LessonQuestion>, InferCreationAttributes<LessonQuestion>> {
     declare id: CreationOptional<string>
     declare lesson_id: string
-    declare question: string
-    declare options: string
-    declare answer: number
+    declare option: string
+    declare is_correct: CreationOptional<boolean>
+    declare explanation: string | null
     declare created_at?: Date
     declare updated_at?: Date
 
@@ -35,28 +35,18 @@ LessonQuestion.init(
             onDelete: 'CASCADE',
             onUpdate: 'CASCADE',
         },
-        question: {
+        option: {
             type: DataTypes.TEXT,
             allowNull: false,
         },
-        options: {
-            type: DataTypes.JSON,
+        is_correct: {
+            type: DataTypes.BOOLEAN,
             allowNull: false,
-            get() {
-                const rawValue = this.getDataValue('options')
-                if (typeof rawValue === 'string') {
-                    try {
-                        return JSON.parse(rawValue)
-                    } catch {
-                        return rawValue
-                    }
-                }
-                return rawValue
-            },
+            defaultValue: false,
         },
-        answer: {
-            type: DataTypes.INTEGER,
-            allowNull: false,
+        explanation: {
+            type: DataTypes.TEXT,
+            allowNull: true,
         },
     },
     {

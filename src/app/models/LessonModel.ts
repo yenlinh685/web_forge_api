@@ -26,7 +26,7 @@ class Lesson extends Model<InferAttributes<Lesson>, InferCreationAttributes<Less
 
     declare video?: LessonVideo | null
     declare coding?: LessonCoding | null
-    declare question?: LessonQuestion | null
+    declare answers?: LessonQuestion[] | null
     declare user_codes?: UserLessonCode[] | null
 
     static associate(models: any) {
@@ -34,7 +34,7 @@ class Lesson extends Model<InferAttributes<Lesson>, InferCreationAttributes<Less
         this.belongsTo(models.User, { foreignKey: 'uploaded_by', as: 'uploader' })
         this.hasOne(models.LessonVideo, { foreignKey: 'lesson_id', as: 'video' })
         this.hasOne(models.LessonCoding, { foreignKey: 'lesson_id', as: 'coding' })
-        this.hasOne(models.LessonQuestion, { foreignKey: 'lesson_id', as: 'question' })
+        this.hasMany(models.LessonQuestion, { foreignKey: 'lesson_id', as: 'answers' })
         this.hasMany(models.UserLessonCode, { foreignKey: 'lesson_id', as: 'user_codes' })
         this.hasOne(models.UserLessonProgress, { foreignKey: 'lesson_id', as: 'progress' })
     }

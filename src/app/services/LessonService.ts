@@ -153,19 +153,25 @@ class LessonService {
                         break
                     case 'QUESTION':
                         {
-                            const { options, question, answer } = data.detail
+                            const { options } = data.detail
 
-                            await LessonQuestion.create(
-                                {
-                                    lesson_id: lesson.id,
-                                    question,
-                                    options: JSON.stringify(options),
-                                    answer,
-                                },
-                                {
-                                    transaction: t,
-                                },
-                            )
+                            const bulkData = options.map((opt) => ({
+                                lesson_id: lesson.id,
+                                option: opt.option,
+                                is_correct: opt.is_correct,
+                                explanation: opt.explanation || null,
+                            }))
+
+                            // check only one option is correct
+                            const isOnlyOneOptionCorrect = bulkData.filter((opt) => opt.is_correct).length === 1
+
+                            if (!isOnlyOneOptionCorrect) {
+                                throw new BadRequestError({ message: 'Phải có duy nhất 1 đáp án đúng' })
+                            }
+
+                            await LessonQuestion.bulkCreate(bulkData, {
+                                transaction: t,
+                            })
                         }
                         break
                     default:
@@ -237,7 +243,7 @@ class LessonService {
                     },
                     {
                         model: LessonQuestion,
-                        as: 'question',
+                        as: 'answers',
                     },
                     {
                         model: UserLessonProgress,
