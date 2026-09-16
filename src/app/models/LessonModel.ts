@@ -2,6 +2,7 @@ import { CreationOptional, DataTypes, InferAttributes, InferCreationAttributes, 
 import { v7 as uuidv7 } from 'uuid'
 
 import { sequelize } from '../../config/database'
+import Chapter from './ChapterModel'
 import LessonCoding from './LessonCodingModel'
 import LessonQuestion from './LessonQuestionModel'
 import LessonVideo from './LessonVideoModel'
@@ -28,6 +29,10 @@ class Lesson extends Model<InferAttributes<Lesson>, InferCreationAttributes<Less
     declare coding?: LessonCoding | null
     declare answers?: LessonQuestion[] | null
     declare user_codes?: UserLessonCode[] | null
+    declare chapter?: Chapter | null
+
+    declare prev_lesson_id?: CreationOptional<string | null>
+    declare next_lesson_id?: CreationOptional<string | null>
 
     static associate(models: any) {
         this.belongsTo(models.Chapter, { foreignKey: 'chapter_id', as: 'chapter' })

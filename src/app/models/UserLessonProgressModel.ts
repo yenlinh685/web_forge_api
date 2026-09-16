@@ -3,7 +3,7 @@ import { v7 as uuidv7 } from 'uuid'
 
 import { sequelize } from '../../config/database'
 
-export type ProgressStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED'
+export type ProgressStatus = 'IN_PROGRESS' | 'COMPLETED'
 
 class UserLessonProgress extends Model<
     InferAttributes<UserLessonProgress>,

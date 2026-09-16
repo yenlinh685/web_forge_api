@@ -11,7 +11,6 @@ import {
     GetCoursesRequest,
     RegisterCourseRequest,
 } from '../validators/api/courseSchema'
-import { CreateLessonRequest } from '../validators/api/lessonSchema'
 
 class CourseController {
     // [POST] /courses

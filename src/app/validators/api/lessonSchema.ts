@@ -99,9 +99,16 @@ export const saveLessonCodeSchema = z.object({
     }),
 })
 
+export const passLessonSchema = z.object({
+    params: z.object({
+        lesson_id: z.uuidv7('lesson id phải là uuidv7 hợp lệ'),
+    }),
+})
+
 export type CreateLessonRequest = TypedRequest<z.infer<typeof createLessonSchema>['body']>
 export type GetLessonByIdRequest = TypedRequest<any, z.infer<typeof getLessonByIdSchema>['params']>
 export type SaveLessonCodeRequest = TypedRequest<
     z.infer<typeof saveLessonCodeSchema>['body'],
     z.infer<typeof saveLessonCodeSchema>['params']
 >
+export type PassLessonRequest = TypedRequest<any, z.infer<typeof passLessonSchema>['params']>

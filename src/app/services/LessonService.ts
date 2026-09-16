@@ -1,3 +1,4 @@
+import { Op } from 'sequelize'
 import { z } from 'zod'
 
 import { BadRequestError, ConflictError, ForBiddenError, NotFoundError, UnauthorizedError } from '../errors/errors'
@@ -193,35 +194,32 @@ class LessonService {
                 throw new UnauthorizedError({ message: 'Unauthorized' })
             }
 
-            const lesson = await Lesson.findByPk(lessonId, {
-                attributes: {
-                    include: [
-                        [
-                            sequelize.literal(`
-                                (
-                                    SELECT id 
-                                    FROM lessons 
-                                    WHERE id > Lesson.id
-                                    ORDER BY id ASC 
-                                    LIMIT 1
-                                )
-                            `),
-                            'next_lesson_id',
-                        ],
-                        [
-                            sequelize.literal(`
-                                (
-                                    SELECT id 
-                                    FROM lessons 
-                                    WHERE id < Lesson.id
-                                    ORDER BY id DESC 
-                                    LIMIT 1
-                                )
-                            `),
-                            'prev_lesson_id',
-                        ],
-                    ],
+            // check user progress status
+            const userLessonProgress = await UserLessonProgress.findOne({
+                where: {
+                    user_id: currentUserId,
+                    lesson_id: lessonId,
                 },
+            })
+
+            if (!userLessonProgress) {
+                const firstLesson = await Lesson.findOne({
+                    order: [['id', 'ASC']],
+                })
+
+                // if this lesson is the first lesson of the course, auto create user lesson progress
+                if (firstLesson?.getDataValue('id') === lessonId) {
+                    await UserLessonProgress.create({
+                        user_id: currentUserId,
+                        lesson_id: lessonId,
+                        status: 'IN_PROGRESS',
+                    })
+                } else {
+                    throw new ForBiddenError({ message: 'Bài học này chưa mở khóa, vui lòng học các bài trước.' })
+                }
+            }
+
+            const lesson = await Lesson.findByPk(lessonId, {
                 include: [
                     {
                         model: LessonVideo,
@@ -259,6 +257,11 @@ class LessonService {
             if (!lesson) {
                 throw new NotFoundError({ message: 'Không tìm thấy bài học' })
             }
+
+            const { prevLesson, nextLesson } = await this.getPrevAndNextLesson(lessonId)
+
+            lesson.setDataValue('prev_lesson_id', prevLesson?.getDataValue('id') ?? null)
+            lesson.setDataValue('next_lesson_id', nextLesson?.getDataValue('id') ?? null)
 
             if (lesson.type === 'CODING') {
                 const userLessonCode = await UserLessonCode.findAll({
@@ -356,6 +359,158 @@ class LessonService {
                     lesson_id: lessonId,
                 },
             })
+        } catch (error) {
+            return handleServiceError(error)
+        }
+    }
+
+    getPrevAndNextLesson = async (lesson_id: string) => {
+        const lesson = await Lesson.findByPk(lesson_id, {
+            attributes: ['id'],
+            include: [
+                {
+                    model: Chapter,
+                    as: 'chapter',
+                    attributes: ['course_id'],
+                },
+            ],
+        })
+
+        if (!lesson) {
+            throw new NotFoundError({ message: 'Không tìm thấy bài học' })
+        }
+
+        const courseId = lesson.getDataValue('chapter')?.getDataValue('course_id')
+
+        // Get prev lesson and next lesson
+        const [prevLesson, nextLesson] = await Promise.all([
+            Lesson.findOne({
+                where: {
+                    id: {
+                        [Op.lt]: lesson_id,
+                    },
+                },
+                include: [
+                    {
+                        model: Chapter,
+                        as: 'chapter',
+                        where: {
+                            course_id: courseId,
+                        },
+                        attributes: ['id'],
+                    },
+                ],
+            }),
+            Lesson.findOne({
+                where: {
+                    id: {
+                        [Op.gt]: lesson_id,
+                    },
+                },
+                include: [
+                    {
+                        model: Chapter,
+                        as: 'chapter',
+                        where: {
+                            course_id: courseId,
+                        },
+                        attributes: ['id'],
+                    },
+                ],
+            }),
+        ])
+
+        return { prevLesson, nextLesson }
+    }
+
+    passLesson = async ({ lessonId, currentUserId }: { lessonId: string; currentUserId?: string }) => {
+        try {
+            if (!currentUserId) {
+                throw new UnauthorizedError({ message: 'Unauthorized' })
+            }
+
+            const { prevLesson, nextLesson } = await this.getPrevAndNextLesson(lessonId)
+
+            // check prev lesson is completed
+            if (prevLesson) {
+                const prevLessonProgress = await UserLessonProgress.findOne({
+                    where: {
+                        user_id: currentUserId,
+                        lesson_id: prevLesson.get('id'),
+                    },
+                })
+
+                if (!prevLessonProgress) {
+                    throw new ForBiddenError({ message: 'Bạn chưa hoàn thành bài học trước' })
+                }
+            }
+
+            // check if lesson is already completed
+            const lessonProgress = await UserLessonProgress.findOne({
+                where: {
+                    user_id: currentUserId,
+                    lesson_id: lessonId,
+                },
+            })
+
+            if (lessonProgress && lessonProgress.getDataValue('status') === 'COMPLETED') {
+                throw new BadRequestError({ message: 'Bạn đã hoàn thành bài học này rồi.' })
+            }
+
+            const lessonProgressData = await sequelize.transaction(async (t) => {
+                let lessonProgressData = null
+
+                if (lessonProgress?.getDataValue('status') === 'IN_PROGRESS') {
+                    lessonProgressData = await UserLessonProgress.update(
+                        {
+                            status: 'COMPLETED',
+                            completed_at: new Date(),
+                        },
+                        {
+                            where: {
+                                user_id: currentUserId,
+                                lesson_id: lessonId,
+                            },
+                            transaction: t,
+                        },
+                    )
+                } else {
+                    lessonProgressData = await UserLessonProgress.create(
+                        {
+                            user_id: currentUserId,
+                            lesson_id: lessonId,
+                            status: 'COMPLETED',
+                            completed_at: new Date(),
+                        },
+                        { transaction: t },
+                    )
+                }
+
+                // update next lesson status to IN_PROGRESS
+                if (nextLesson) {
+                    const nextLessonProgress = await UserLessonProgress.findOne({
+                        where: {
+                            user_id: currentUserId,
+                            lesson_id: nextLesson.get('id'),
+                        },
+                    })
+
+                    if (!nextLessonProgress) {
+                        await UserLessonProgress.create(
+                            {
+                                user_id: currentUserId,
+                                lesson_id: nextLesson.get('id'),
+                                status: 'IN_PROGRESS',
+                            },
+                            { transaction: t },
+                        )
+                    }
+                }
+
+                return lessonProgressData
+            })
+
+            return lessonProgressData
         } catch (error) {
             return handleServiceError(error)
         }
