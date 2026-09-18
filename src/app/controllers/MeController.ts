@@ -11,6 +11,10 @@ class MeController {
         try {
             const decoded = req.decoded
 
+            if (!decoded) {
+                throw new NotFoundError({ message: 'User not found' })
+            }
+
             const user = await UserService.getUserById(decoded.sub)
 
             res.json({ data: user })
