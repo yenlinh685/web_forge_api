@@ -1,3 +1,4 @@
+name: h-nine-n
 services:
     db:
         image: mariadb:10.11
@@ -34,9 +35,29 @@ services:
         networks:
             - h-nine-n
 
+    rustfs:
+        image: rustfs/rustfs:latest
+        container_name: h-nine-n-rustfs
+        environment:
+            RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY_ID}
+            RUSTFS_SECRET_KEY: ${S3_SECRET_ACCESS_KEY}
+            RUSTFS_ADDRESS: "0.0.0.0:9000"
+            RUSTFS_CONSOLE_ADDRESS: "0.0.0.0:9001"
+            RUSTFS_CONSOLE_ENABLE: "true"
+        ports:
+            - '127.0.0.1:9000:9000'
+            - '127.0.0.1:9001:9001'
+        volumes:
+            - rustfs_data:/data
+        command: /data
+        mem_limit: 512m
+        networks:
+            - h-nine-n
+
 volumes:
     mariadb_data:
     redis_data:
+    rustfs_data:
 
 networks:
     h-nine-n:
