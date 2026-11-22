@@ -1,15 +1,15 @@
 {
     "compilerOptions": {
-        "module": "CommonJS", // Quy định output module được sử dụng
-        "moduleResolution": "node",
+        "module": "node16", // Quy định output module được sử dụng (package.json không có "type": "module" nên vẫn output CommonJS)
+        "moduleResolution": "node16",
         "target": "ES2023", // Target output cho code
+        "rootDir": "./src", // Thư mục gốc của source, giữ output dạng dist/server.js (TS 6 không tự suy ra nữa)
         "outDir": "dist", // Đường dẫn output cho thư mục build
         "esModuleInterop": true,
         "strict": true /* Enable all strict type-checking options. */,
         "skipLibCheck": true /* Skip type checking all .d.ts files. */,
-        "baseUrl": ".", // Đường dẫn base cho các import
         "paths": {
-            "~/*": ["src/*"] // Đường dẫn tương đối cho các import (alias)
+            "~/*": ["./src/*"] // Đường dẫn tương đối cho các import (alias)
         },
         "allowJs": true
     },
