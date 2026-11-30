@@ -32,6 +32,7 @@ class User extends Model<InferAttributes<User>, InferCreationAttributes<User>> {
         this.hasMany(models.Lesson, { foreignKey: 'uploaded_by', as: 'uploaded_lessons' })
         this.hasMany(models.UserLessonCode, { foreignKey: 'user_id', as: 'lesson_codes' })
         this.hasMany(models.UserLessonProgress, { foreignKey: 'user_id', as: 'lesson_progresses' })
+        this.hasMany(models.LessonNote, { foreignKey: 'user_id', as: 'lesson_notes' })
     }
 }
 

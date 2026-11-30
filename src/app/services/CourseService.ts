@@ -97,23 +97,18 @@ class CourseService {
             /**
              * create course
              */
-            const createdCourse = await Course.create(
-                {
-                    title,
-                    description,
-                    category_id,
-                    level,
-                    thumbnail_path: objectKey,
-                    status: 'PUBLISHED',
-                    sort_order: (lastCourse?.get('sort_order') || 0) + 10,
-                    slug: slugify(slug, { lower: true, locale: 'vi', strict: true }),
-                    tag_id,
-                    detail: detail ?? null,
-                },
-                {
-                    logging: console.log,
-                },
-            )
+            const createdCourse = await Course.create({
+                title,
+                description,
+                category_id,
+                level,
+                thumbnail_path: objectKey,
+                status: 'PUBLISHED',
+                sort_order: (lastCourse?.get('sort_order') || 0) + 10,
+                slug: slugify(slug, { lower: true, locale: 'vi', strict: true }),
+                tag_id,
+                detail: detail ?? null,
+            })
 
             return createdCourse
         } catch (error) {

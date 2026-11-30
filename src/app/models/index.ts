@@ -7,6 +7,7 @@ import CourseTag from './CourseTagModel'
 import LessonCodingFile from './LessonCodingFileModel'
 import LessonCoding from './LessonCodingModel'
 import Lesson from './LessonModel'
+import LessonNote from './LessonNoteModel'
 import LessonQuestion from './LessonQuestionModel'
 import LessonVideo from './LessonVideoModel'
 import Notification from './NotificationModel'
@@ -37,6 +38,7 @@ export {
     Lesson,
     LessonCoding,
     LessonCodingFile,
+    LessonNote,
     LessonQuestion,
     LessonVideo,
     Notification,
