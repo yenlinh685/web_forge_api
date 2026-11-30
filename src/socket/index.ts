@@ -1,5 +1,6 @@
 import { Server, Socket } from 'socket.io'
 
+import CommentSocketHandler from './CommentSocketHandler'
 import MessageSocketHandler from './MessageSocketHandler'
 import socketAuthMiddleware from './socketMiddleware'
 import { ClientToServerEvents, InterServerEvents, ServerToClientEvents } from '~/types/socket.type'
@@ -20,6 +21,7 @@ const setupSocketConnection = (io: Server<ClientToServerEvents, ServerToClientEv
         }
 
         new MessageSocketHandler(socket)
+        new CommentSocketHandler(socket)
 
         socket.on('disconnect', async () => {
             console.log(

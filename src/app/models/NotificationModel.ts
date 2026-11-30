@@ -34,8 +34,16 @@ Notification.init(
             type: DataTypes.JSON,
             allowNull: true,
             get() {
-                const rawValue = this.getDataValue('metadata') as string | null
-                return rawValue ? JSON.parse(rawValue) : null
+                const rawValue = this.getDataValue('metadata') as string | Record<string, any> | null
+                if (!rawValue) return null
+                if (typeof rawValue === 'string') {
+                    try {
+                        return JSON.parse(rawValue)
+                    } catch {
+                        return null
+                    }
+                }
+                return rawValue
             },
         },
         actor_id: {

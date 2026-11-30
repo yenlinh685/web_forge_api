@@ -1,20 +1,40 @@
-interface SocketMeta {
+interface SocketAck {
     success: boolean
-    error: string | null
+    error?: string | null
 }
 
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+interface CommentRealtimePayload {
+    lesson_id: string
+    comment: Record<string, any>
+}
+
+interface CommentDeletedPayload {
+    lesson_id: string
+    comment_id: string
+    parent_id: string | null
+}
+
 interface ServerToClientEvents {
-    //
+    'comment:created': (payload: CommentRealtimePayload) => void
+    'comment:updated': (payload: CommentRealtimePayload) => void
+    'comment:deleted': (payload: CommentDeletedPayload) => void
+    'notification:new': (payload: Record<string, any>) => void
 }
 
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 interface ClientToServerEvents {
-    //
+    'comment:join': (payload: { lesson_id: string }, callback?: (ack: SocketAck) => void) => void
+    'comment:leave': (payload: { lesson_id: string }) => void
 }
 
 interface InterServerEvents {
     ping: () => void
 }
 
-export type { ClientToServerEvents, InterServerEvents, ServerToClientEvents }
+export type {
+    ClientToServerEvents,
+    CommentDeletedPayload,
+    CommentRealtimePayload,
+    InterServerEvents,
+    ServerToClientEvents,
+    SocketAck,
+}
