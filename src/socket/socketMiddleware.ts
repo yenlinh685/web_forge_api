@@ -14,7 +14,7 @@ const socketAuthMiddleware = (socket: Socket, next: (err?: Error) => void) => {
 
         if (token) {
             try {
-                decoded = jwt.verify(token, process.env.JWT_REFRESH_SECRET as string)
+                decoded = jwt.verify(token, process.env.JWT_SECRET as string)
 
                 if (decoded) {
                     socket.data.decoded = decoded

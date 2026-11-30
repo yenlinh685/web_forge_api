@@ -1,10 +1,18 @@
 import express from 'express'
 
+import CommentController from '~/app/controllers/CommentController'
 import LessonController from '~/app/controllers/LessonController'
 import LessonNoteController from '~/app/controllers/LessonNoteController'
 import { validate } from '~/app/middlewares/validate'
 import VerifyAdmin from '~/app/middlewares/verifyAdmin'
 import verifyToken from '~/app/middlewares/verifyToken'
+import {
+    createCommentSchema,
+    deleteCommentSchema,
+    getCommentsSchema,
+    getMentionCandidatesSchema,
+    updateCommentSchema,
+} from '~/app/validators/api/commentSchema'
 import {
     createLessonNoteSchema,
     deleteLessonNoteSchema,
@@ -39,6 +47,28 @@ router.delete(
     verifyToken,
     validate(deleteLessonNoteSchema),
     LessonNoteController.deleteNote,
+)
+
+// lesson comments
+router.get(
+    '/:lesson_id/comments/mention-candidates',
+    verifyToken,
+    validate(getMentionCandidatesSchema),
+    CommentController.getMentionCandidates,
+)
+router.get('/:lesson_id/comments', verifyToken, validate(getCommentsSchema), CommentController.getComments)
+router.post('/:lesson_id/comments', verifyToken, validate(createCommentSchema), CommentController.createComment)
+router.patch(
+    '/:lesson_id/comments/:comment_id',
+    verifyToken,
+    validate(updateCommentSchema),
+    CommentController.updateComment,
+)
+router.delete(
+    '/:lesson_id/comments/:comment_id',
+    verifyToken,
+    validate(deleteCommentSchema),
+    CommentController.deleteComment,
 )
 
 export default router
