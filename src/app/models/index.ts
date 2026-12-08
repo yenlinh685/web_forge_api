@@ -1,7 +1,10 @@
 import { sequelize } from '../../config/database'
 import associations from './association'
 import Blog from './BlogModel'
+import BlogTagMapping from './BlogTagMappingModel'
+import BlogTag from './BlogTagModel'
 import Chapter from './ChapterModel'
+import CommentAttachment from './CommentAttachmentModel'
 import CommentMention from './CommentMentionModel'
 import Comment from './CommentModel'
 import CourseCategory from './CourseCategoryModel'
@@ -36,8 +39,11 @@ sequelize
 // Export all models (required in association)
 export {
     Blog,
+    BlogTag,
+    BlogTagMapping,
     Chapter,
     Comment,
+    CommentAttachment,
     CommentMention,
     Course,
     CourseCategory,

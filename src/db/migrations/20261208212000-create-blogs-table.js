@@ -23,6 +23,11 @@ module.exports = {
                 type: Sequelize.STRING(255),
                 allowNull: false,
             },
+            slug: {
+                type: Sequelize.STRING(255),
+                allowNull: false,
+                unique: true,
+            },
             content: {
                 type: Sequelize.TEXT('long'),
                 allowNull: false,

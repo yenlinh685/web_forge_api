@@ -1,11 +1,13 @@
 import { Socket } from 'socket.io'
 
-import { Chapter, Lesson, UserCourse } from '~/app/models'
+import { Blog, Chapter, Lesson, UserCourse } from '~/app/models'
 import { ClientToServerEvents, InterServerEvents, ServerToClientEvents, SocketAck } from '~/types/socket.type'
 
 const LESSON_COMMENTS_ROOM_PREFIX = 'lesson_comments:'
+const BLOG_COMMENTS_ROOM_PREFIX = 'blog_comments:'
 
 export const getLessonCommentsRoom = (lessonId: string) => `${LESSON_COMMENTS_ROOM_PREFIX}${lessonId}`
+export const getBlogCommentsRoom = (blogId: string) => `${BLOG_COMMENTS_ROOM_PREFIX}${blogId}`
 
 class CommentSocketHandler {
     private socket: Socket<ClientToServerEvents, ServerToClientEvents, InterServerEvents>
@@ -19,14 +21,39 @@ class CommentSocketHandler {
 
     private leavePreviousCommentRooms = (keepRoom?: string) => {
         for (const room of this.socket.rooms) {
-            if (room.startsWith(LESSON_COMMENTS_ROOM_PREFIX) && room !== keepRoom) {
+            const isCommentRoom =
+                room.startsWith(LESSON_COMMENTS_ROOM_PREFIX) || room.startsWith(BLOG_COMMENTS_ROOM_PREFIX)
+            if (isCommentRoom && room !== keepRoom) {
                 this.socket.leave(room)
             }
         }
     }
 
-    private handleJoin = async ({ lesson_id }: { lesson_id: string }, callback?: (ack: SocketAck) => void) => {
+    private handleJoin = async (
+        payload: { lesson_id?: string; blog_id?: string },
+        callback?: (ack: SocketAck) => void,
+    ) => {
         try {
+            const { lesson_id, blog_id } = payload || {}
+
+            if (blog_id && typeof blog_id === 'string') {
+                const blog = await Blog.findByPk(blog_id, {
+                    attributes: ['id'],
+                })
+
+                if (!blog) {
+                    callback?.({ success: false, error: 'Không tìm thấy bài viết' })
+                    return
+                }
+
+                const targetRoom = getBlogCommentsRoom(blog_id)
+                this.leavePreviousCommentRooms(targetRoom)
+                await this.socket.join(targetRoom)
+
+                callback?.({ success: true, error: null })
+                return
+            }
+
             const currentUserId = this.socket.data.decoded?.sub as string | undefined
 
             if (!currentUserId) {
@@ -80,10 +107,16 @@ class CommentSocketHandler {
         }
     }
 
-    private handleLeave = ({ lesson_id }: { lesson_id: string }) => {
-        if (!lesson_id || typeof lesson_id !== 'string') return
+    private handleLeave = (payload: { lesson_id?: string; blog_id?: string }) => {
+        const { lesson_id, blog_id } = payload || {}
 
-        this.socket.leave(getLessonCommentsRoom(lesson_id))
+        if (blog_id && typeof blog_id === 'string') {
+            this.socket.leave(getBlogCommentsRoom(blog_id))
+        }
+
+        if (lesson_id && typeof lesson_id === 'string') {
+            this.socket.leave(getLessonCommentsRoom(lesson_id))
+        }
     }
 }
 
