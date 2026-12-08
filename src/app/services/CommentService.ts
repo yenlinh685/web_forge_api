@@ -114,7 +114,8 @@ class CommentService {
 
         const countRows = (await Comment.findAll({
             where: {
-                lesson_id: lessonId,
+                commentable_type: 'LESSON',
+                commentable_id: lessonId,
                 parent_id: {
                     [Op.in]: parentIds,
                 },
@@ -327,7 +328,8 @@ class CommentService {
 
             const isRepliesLevel = Boolean(parentId)
             const baseWhere: WhereOptions = {
-                lesson_id: lessonId,
+                commentable_type: 'LESSON',
+                commentable_id: lessonId,
                 parent_id: parentId ?? null,
             }
 
@@ -394,7 +396,8 @@ class CommentService {
                 const parentComment = await Comment.findOne({
                     where: {
                         id: parentId,
-                        lesson_id: lessonId,
+                        commentable_type: 'LESSON',
+                        commentable_id: lessonId,
                     },
                     attributes: ['id', 'user_id'],
                 })
@@ -411,7 +414,8 @@ class CommentService {
             const createdComment = await sequelize.transaction(async (t) => {
                 const comment = await Comment.create(
                     {
-                        lesson_id: lessonId,
+                        commentable_type: 'LESSON',
+                        commentable_id: lessonId,
                         user_id: userId,
                         parent_id: parentId ?? null,
                         content: content.trim(),
@@ -507,7 +511,8 @@ class CommentService {
             const comment = await Comment.findOne({
                 where: {
                     id: commentId,
-                    lesson_id: lessonId,
+                    commentable_type: 'LESSON',
+                    commentable_id: lessonId,
                 },
                 include: [
                     {
@@ -613,7 +618,8 @@ class CommentService {
                 Comment.findOne({
                     where: {
                         id: commentId,
-                        lesson_id: lessonId,
+                        commentable_type: 'LESSON',
+                        commentable_id: lessonId,
                     },
                 }),
                 User.findByPk(userId, {
