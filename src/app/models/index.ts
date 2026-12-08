@@ -1,5 +1,6 @@
 import { sequelize } from '../../config/database'
 import associations from './association'
+import Blog from './BlogModel'
 import Chapter from './ChapterModel'
 import CommentMention from './CommentMentionModel'
 import Comment from './CommentModel'
@@ -15,6 +16,7 @@ import LessonVideo from './LessonVideoModel'
 import Notification from './NotificationModel'
 import NotificationRecipient from './NotificationRecipientModel'
 import RefreshToken from './RefreshTokenModel'
+import SavedBlog from './SavedBlogModel'
 import TestCase from './TestCaseModel'
 import UserCourse from './UserCourseModel'
 import UserLessonCode from './UserLessonCodeModel'
@@ -33,6 +35,7 @@ sequelize
 
 // Export all models (required in association)
 export {
+    Blog,
     Chapter,
     Comment,
     CommentMention,
@@ -48,6 +51,7 @@ export {
     Notification,
     NotificationRecipient,
     RefreshToken,
+    SavedBlog,
     TestCase,
     User,
     UserCourse,

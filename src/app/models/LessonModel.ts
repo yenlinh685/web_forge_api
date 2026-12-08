@@ -43,7 +43,14 @@ class Lesson extends Model<InferAttributes<Lesson>, InferCreationAttributes<Less
         this.hasMany(models.UserLessonCode, { foreignKey: 'lesson_id', as: 'user_codes' })
         this.hasOne(models.UserLessonProgress, { foreignKey: 'lesson_id', as: 'progress' })
         this.hasMany(models.LessonNote, { foreignKey: 'lesson_id', as: 'notes' })
-        this.hasMany(models.Comment, { foreignKey: 'lesson_id', as: 'comments' })
+        this.hasMany(models.Comment, {
+            foreignKey: 'commentable_id',
+            constraints: false,
+            scope: {
+                commentable_type: 'LESSON',
+            },
+            as: 'comments',
+        })
     }
 }
 
