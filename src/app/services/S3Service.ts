@@ -1,6 +1,7 @@
 import crypto from 'crypto'
 
 import { BadRequestError, NotFoundError } from '../errors/errors'
+import { resolveStorageUrl } from '../models/helpers/resolveStorageUrl'
 import { HeadObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { redisClient } from '~/config/redis'
@@ -57,6 +58,8 @@ class S3Service {
                 return {
                     presigned_url: putPresignedUrl,
                     upload_id: uploadId,
+                    object_key: key,
+                    public_url: resolveStorageUrl(key),
                 }
             })
 

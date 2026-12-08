@@ -20,6 +20,17 @@ const blogPaginationQuery = {
     q: z.string().trim().max(255, { message: 'Từ khóa tìm kiếm tối đa 255 ký tự' }).optional(),
 }
 
+const blogTagsField = z
+    .array(
+        z
+            .string({ error: 'Tên tag phải là chuỗi' })
+            .trim()
+            .min(1, { message: 'Tên tag không được để trống' })
+            .max(50, { message: 'Tên tag tối đa 50 ký tự' }),
+    )
+    .max(5, { message: 'Mỗi bài viết tối đa 5 tag' })
+    .optional()
+
 /**
  * Các schema validate cho endpoint lấy danh sách và chi tiết blog
  */
@@ -27,6 +38,7 @@ export const getBlogsSchema = z.object({
     query: z.object({
         ...blogPaginationQuery,
         user_id: z.uuidv7({ error: 'user_id phải là uuidv7 hợp lệ' }).optional(),
+        tag: z.string().trim().max(80, { message: 'Slug tag tối đa 80 ký tự' }).optional(),
         saved: z
             .enum(['true', 'false'], {
                 error: 'Giá trị saved không hợp lệ, chỉ chấp nhận true hoặc false',
@@ -38,12 +50,27 @@ export const getBlogsSchema = z.object({
 export const getSavedBlogsSchema = z.object({
     query: z.object({
         ...blogPaginationQuery,
+        tag: z.string().trim().max(80, { message: 'Slug tag tối đa 80 ký tự' }).optional(),
     }),
 })
 
-export const getBlogByIdSchema = z.object({
+export const getBlogTagsSchema = z.object({
+    query: z.object({
+        q: z.string().trim().max(50, { message: 'Từ khóa tìm tag tối đa 50 ký tự' }).optional(),
+        limit: z.coerce
+            .number({ error: 'Limit phải là số' })
+            .int({ message: 'Limit phải là số nguyên' })
+            .min(1, { message: 'Limit tối thiểu là 1' })
+            .max(50, { message: 'Limit tối đa là 50' })
+            .optional(),
+    }),
+})
+
+export const getBlogBySlugSchema = z.object({
     params: z.object({
-        blog_id: z.uuidv7({ error: 'blog_id phải là uuidv7 hợp lệ' }),
+        slug: z.string({ error: 'Vui lòng nhập slug bài viết' }).trim().min(1, {
+            message: 'Slug bài viết không được để trống',
+        }),
     }),
 })
 
@@ -61,6 +88,7 @@ export const createBlogSchema = z.object({
             .string({ error: 'Nội dung bài viết không được để trống' })
             .trim()
             .min(1, { message: 'Nội dung bài viết không được để trống' }),
+        tags: blogTagsField,
     }),
 })
 
@@ -81,8 +109,9 @@ export const updateBlogSchema = z.object({
                 .trim()
                 .min(1, { message: 'Nội dung bài viết không được để trống' })
                 .optional(),
+            tags: blogTagsField,
         })
-        .refine((data) => data.title !== undefined || data.content !== undefined, {
+        .refine((data) => data.title !== undefined || data.content !== undefined || data.tags !== undefined, {
             message: 'Cần ít nhất một trường để cập nhật bài viết',
         }),
 })
@@ -110,6 +139,7 @@ export type GetBlogsRequest = TypedRequest<
         per_page?: string
         q?: string
         user_id?: string
+        tag?: string
         saved?: 'true' | 'false'
     }
 >
@@ -121,10 +151,20 @@ export type GetSavedBlogsRequest = TypedRequest<
         page?: string
         per_page?: string
         q?: string
+        tag?: string
     }
 >
 
-export type GetBlogByIdRequest = TypedRequest<any, z.infer<typeof getBlogByIdSchema>['params']>
+export type GetBlogTagsRequest = TypedRequest<
+    any,
+    any,
+    {
+        q?: string
+        limit?: string
+    }
+>
+
+export type GetBlogBySlugRequest = TypedRequest<any, z.infer<typeof getBlogBySlugSchema>['params']>
 
 export type CreateBlogRequest = TypedRequest<z.infer<typeof createBlogSchema>['body']>
 

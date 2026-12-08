@@ -4,12 +4,14 @@ interface SocketAck {
 }
 
 interface CommentRealtimePayload {
-    lesson_id: string
+    lesson_id?: string
+    blog_id?: string
     comment: Record<string, any>
 }
 
 interface CommentDeletedPayload {
-    lesson_id: string
+    lesson_id?: string
+    blog_id?: string
     comment_id: string
     parent_id: string | null
 }
@@ -22,8 +24,8 @@ interface ServerToClientEvents {
 }
 
 interface ClientToServerEvents {
-    'comment:join': (payload: { lesson_id: string }, callback?: (ack: SocketAck) => void) => void
-    'comment:leave': (payload: { lesson_id: string }) => void
+    'comment:join': (payload: { lesson_id?: string; blog_id?: string }, callback?: (ack: SocketAck) => void) => void
+    'comment:leave': (payload: { lesson_id?: string; blog_id?: string }) => void
 }
 
 interface InterServerEvents {

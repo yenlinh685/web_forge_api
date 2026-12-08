@@ -3,6 +3,7 @@ import { v7 as uuidv7 } from 'uuid'
 
 import { sequelize } from '../../config/database'
 import Blog from './BlogModel'
+import CommentAttachment from './CommentAttachmentModel'
 import CommentMention from './CommentMentionModel'
 import Lesson from './LessonModel'
 import User from './UserModel'
@@ -29,6 +30,7 @@ class Comment extends Model<InferAttributes<Comment>, InferCreationAttributes<Co
     declare parent?: Comment | null
     declare children?: Comment[] | null
     declare mentions?: CommentMention[] | null
+    declare attachments?: CommentAttachment[] | null
     declare children_count?: CreationOptional<number>
 
     static associate(models: any) {
@@ -46,6 +48,7 @@ class Comment extends Model<InferAttributes<Comment>, InferCreationAttributes<Co
         this.belongsTo(models.Comment, { foreignKey: 'parent_id', as: 'parent' })
         this.hasMany(models.Comment, { foreignKey: 'parent_id', as: 'children' })
         this.hasMany(models.CommentMention, { foreignKey: 'comment_id', as: 'mentions' })
+        this.hasMany(models.CommentAttachment, { foreignKey: 'comment_id', as: 'attachments' })
     }
 }
 

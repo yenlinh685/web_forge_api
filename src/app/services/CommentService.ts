@@ -2,8 +2,10 @@ import { col, fn, Op, OrderItem, WhereOptions } from 'sequelize'
 
 import { BadRequestError, ForBiddenError, NotFoundError, UnauthorizedError } from '../errors/errors'
 import {
+    Blog,
     Chapter,
     Comment,
+    CommentAttachment,
     CommentMention,
     Course,
     Lesson,
@@ -12,10 +14,12 @@ import {
     User,
     UserCourse,
 } from '../models'
+import { CommentableType } from '../models/CommentModel'
 import { GetCommentsCursor } from '../validators/api/commentSchema'
+import S3Service from './S3Service'
 import { sequelize } from '~/config/database'
 import SocketConfig from '~/config/socket'
-import { getLessonCommentsRoom } from '~/socket/CommentSocketHandler'
+import { getBlogCommentsRoom, getLessonCommentsRoom } from '~/socket/CommentSocketHandler'
 import { decodeCursor, encodeCursor } from '~/utils/cursor'
 import handleServiceError from '~/utils/handleServiceError'
 
@@ -30,8 +34,18 @@ const COMMENT_USER_ATTRIBUTES = [
     'role',
 ]
 
+interface CommentableTarget {
+    commentableType: CommentableType
+    targetId: string
+    targetTitle: string
+    courseSlug: string
+    blogSlug: string
+    ownerId: string | null
+    currentUserId?: string
+}
+
 class CommentService {
-    private verifyLessonAccess = async (lessonId: string, currentUserId?: string) => {
+    private verifyLessonAccess = async (lessonId: string, currentUserId?: string): Promise<CommentableTarget> => {
         if (!currentUserId) {
             throw new UnauthorizedError({ message: 'Unauthorized' })
         }
@@ -77,7 +91,64 @@ class CommentService {
             throw new ForBiddenError({ message: 'Bạn chưa đăng ký khóa học này' })
         }
 
-        return { lesson, courseId, courseSlug, currentUserId }
+        return {
+            commentableType: 'LESSON',
+            targetId: lessonId,
+            targetTitle: lesson.title,
+            courseSlug,
+            blogSlug: '',
+            ownerId: null,
+            currentUserId,
+        }
+    }
+
+    private verifyBlogAccess = async (
+        blogId: string,
+        currentUserId?: string,
+        requireAuth = true,
+    ): Promise<CommentableTarget> => {
+        if (requireAuth && !currentUserId) {
+            throw new UnauthorizedError({ message: 'Unauthorized' })
+        }
+
+        const blog = await Blog.findByPk(blogId, {
+            attributes: ['id', 'user_id', 'title', 'slug'],
+        })
+
+        if (!blog) {
+            throw new NotFoundError({ message: 'Không tìm thấy bài viết' })
+        }
+
+        return {
+            commentableType: 'BLOG',
+            targetId: blog.id,
+            targetTitle: blog.title,
+            courseSlug: '',
+            blogSlug: blog.slug,
+            ownerId: blog.user_id,
+            currentUserId,
+        }
+    }
+
+    /**
+     * Xác thực quyền truy cập đối tượng được bình luận (bài học hoặc bài viết blog)
+     */
+    private resolveCommentableTarget = async ({
+        commentableType,
+        targetId,
+        currentUserId,
+        requireAuth = true,
+    }: {
+        commentableType: CommentableType
+        targetId: string
+        currentUserId?: string
+        requireAuth?: boolean
+    }): Promise<CommentableTarget> => {
+        if (commentableType === 'BLOG') {
+            return this.verifyBlogAccess(targetId, currentUserId, requireAuth)
+        }
+
+        return this.verifyLessonAccess(targetId, currentUserId)
     }
 
     private getCommentInclude = () => [
@@ -98,14 +169,59 @@ class CommentService {
                 },
             ],
         },
+        {
+            model: CommentAttachment,
+            as: 'attachments',
+            attributes: [
+                'id',
+                'comment_id',
+                'file_path',
+                'file_url',
+                'file_name',
+                'mime_type',
+                'file_size',
+                'created_at',
+            ],
+        },
     ]
+
+    private verifyCommentAttachments = async (
+        attachments: Array<{
+            upload_id: string
+            file_name?: string
+            mime_type?: string
+            file_size?: number
+        }>,
+        currentUserId: string,
+    ) => {
+        if (attachments.length === 0) {
+            return []
+        }
+
+        return Promise.all(
+            attachments.map(async (item) => {
+                const filePath = await S3Service.verifyUploadId({
+                    uploadId: item.upload_id,
+                    currentUserId,
+                    folder: 'comments',
+                })
+
+                return {
+                    file_path: filePath,
+                    file_name: item.file_name?.trim() || null,
+                    mime_type: item.mime_type?.trim() || null,
+                    file_size: item.file_size ?? null,
+                }
+            }),
+        )
+    }
 
     private serializeComment = (comment: Comment, childrenCount: number) => ({
         ...comment.toJSON(),
         children_count: childrenCount,
     })
 
-    private getChildrenCountMap = async (lessonId: string, parentIds: string[]) => {
+    private getChildrenCountMap = async (commentableType: CommentableType, targetId: string, parentIds: string[]) => {
         const countMap = new Map<string, number>()
 
         if (parentIds.length === 0) {
@@ -114,8 +230,8 @@ class CommentService {
 
         const countRows = (await Comment.findAll({
             where: {
-                commentable_type: 'LESSON',
-                commentable_id: lessonId,
+                commentable_type: commentableType,
+                commentable_id: targetId,
                 parent_id: {
                     [Op.in]: parentIds,
                 },
@@ -138,6 +254,24 @@ class CommentService {
         } catch {
             // Socket might not be initialized in isolated contexts
         }
+    }
+
+    private emitRoomEvent = (
+        commentableType: CommentableType,
+        targetId: string,
+        eventName: 'comment:created' | 'comment:updated' | 'comment:deleted',
+        payload: Record<string, any>,
+    ) => {
+        this.emitSafe(() => {
+            const io = SocketConfig.getIO()
+            const room = commentableType === 'BLOG' ? getBlogCommentsRoom(targetId) : getLessonCommentsRoom(targetId)
+            const scopePayload = commentableType === 'BLOG' ? { blog_id: targetId } : { lesson_id: targetId }
+
+            io.to(room).emit(eventName, {
+                ...scopePayload,
+                ...payload,
+            } as any)
+        })
     }
 
     private extractMentionNicknames = (markdown: string): string[] => {
@@ -188,9 +322,7 @@ class CommentService {
         recipientIds,
         type,
         actionText,
-        lessonId,
-        lessonTitle,
-        courseSlug,
+        target,
         commentId,
         parentId,
     }: {
@@ -198,9 +330,7 @@ class CommentService {
         recipientIds: string[]
         type: 'comment_mention' | 'comment_reply'
         actionText: string
-        lessonId: string
-        lessonTitle: string
-        courseSlug: string
+        target: CommentableTarget
         commentId: string
         parentId: string | null
     }) => {
@@ -220,23 +350,32 @@ class CommentService {
 
         const escapeMarkdown = (text: string) => text.replace(/([*_~`])/g, '\\$1')
         const actorDisplayName = escapeMarkdown(actor.full_name || actor.nickname || 'Ai đó')
-        const safeLessonTitle = escapeMarkdown(lessonTitle)
+        const safeTargetTitle = escapeMarkdown(target.targetTitle)
         const prefix = `**${actorDisplayName}** ${actionText} **`
         const suffix = '**'
         const maxTitleLength = Math.max(10, 255 - prefix.length - suffix.length)
         const truncatedTitle =
-            safeLessonTitle.length > maxTitleLength
-                ? `${safeLessonTitle.slice(0, maxTitleLength - 3)}...`
-                : safeLessonTitle
+            safeTargetTitle.length > maxTitleLength
+                ? `${safeTargetTitle.slice(0, maxTitleLength - 3)}...`
+                : safeTargetTitle
         const content = `${prefix}${truncatedTitle}${suffix}`
 
-        const metadata = {
-            type,
-            course_slug: courseSlug,
-            lesson_id: lessonId,
-            comment_id: commentId,
-            parent_id: parentId,
-        }
+        const metadata =
+            target.commentableType === 'BLOG'
+                ? {
+                      type,
+                      blog_slug: target.blogSlug,
+                      blog_id: target.targetId,
+                      comment_id: commentId,
+                      parent_id: parentId,
+                  }
+                : {
+                      type,
+                      course_slug: target.courseSlug,
+                      lesson_id: target.targetId,
+                      comment_id: commentId,
+                      parent_id: parentId,
+                  }
 
         const { notification, recipients } = await sequelize.transaction(async (t) => {
             const createdNotification = await Notification.create(
@@ -283,53 +422,66 @@ class CommentService {
     private notifyMentionedUsers = async ({
         actorId,
         mentionedUserIds,
-        lessonId,
-        lessonTitle,
-        courseSlug,
+        target,
         commentId,
         parentId,
     }: {
         actorId: string
         mentionedUserIds: string[]
-        lessonId: string
-        lessonTitle: string
-        courseSlug: string
+        target: CommentableTarget
         commentId: string
         parentId: string | null
     }) => {
+        const actionText =
+            target.commentableType === 'BLOG'
+                ? 'đã nhắc đến bạn trong bình luận ở bài viết'
+                : 'đã nhắc đến bạn trong bình luận ở bài'
+
         await this.createAndEmitNotification({
             actorId,
             recipientIds: mentionedUserIds,
             type: 'comment_mention',
-            actionText: 'đã nhắc đến bạn trong bình luận ở bài',
-            lessonId,
-            lessonTitle,
-            courseSlug,
+            actionText,
+            target,
             commentId,
             parentId,
         })
     }
 
+    /**
+     * Lấy danh sách bình luận phân trang theo cursor cho bài học hoặc bài viết blog
+     */
     getComments = async ({
+        commentableType = 'LESSON',
+        targetId,
         lessonId,
         parentId = null,
         limit = 15,
         cursor,
         currentUserId,
     }: {
-        lessonId: string
+        commentableType?: CommentableType
+        targetId?: string
+        lessonId?: string
         parentId?: string | null
         limit?: number
         cursor?: string
         currentUserId?: string
     }) => {
         try {
-            await this.verifyLessonAccess(lessonId, currentUserId)
+            const resolvedTargetId = targetId ?? lessonId ?? ''
+
+            await this.resolveCommentableTarget({
+                commentableType,
+                targetId: resolvedTargetId,
+                currentUserId,
+                requireAuth: commentableType === 'LESSON',
+            })
 
             const isRepliesLevel = Boolean(parentId)
             const baseWhere: WhereOptions = {
-                commentable_type: 'LESSON',
-                commentable_id: lessonId,
+                commentable_type: commentableType,
+                commentable_id: resolvedTargetId,
                 parent_id: parentId ?? null,
             }
 
@@ -361,7 +513,7 @@ class CommentService {
             const pageItems = hasNextPage ? rows.slice(0, limit) : rows
             const itemIds = pageItems.map((item) => item.id)
 
-            const childrenCountMap = await this.getChildrenCountMap(lessonId, itemIds)
+            const childrenCountMap = await this.getChildrenCountMap(commentableType, resolvedTargetId, itemIds)
 
             const comments = pageItems.map((item) => this.serializeComment(item, childrenCountMap.get(item.id) ?? 0))
             const lastItem = pageItems[pageItems.length - 1]
@@ -374,48 +526,78 @@ class CommentService {
         }
     }
 
+    /**
+     * Tạo bình luận hoặc phản hồi bình luận cho bài học hoặc bài viết blog
+     */
     createComment = async ({
+        commentableType = 'LESSON',
+        targetId,
         lessonId,
         parentId = null,
-        content,
+        content = '',
         mentionedUserIds = [],
+        attachments = [],
         currentUserId,
     }: {
-        lessonId: string
+        commentableType?: CommentableType
+        targetId?: string
+        lessonId?: string
         parentId?: string | null
-        content: string
+        content?: string
         mentionedUserIds?: string[]
+        attachments?: Array<{
+            upload_id: string
+            file_name?: string
+            mime_type?: string
+            file_size?: number
+        }>
         currentUserId?: string
     }) => {
         try {
-            const { lesson, courseSlug, currentUserId: userId } = await this.verifyLessonAccess(lessonId, currentUserId)
+            const resolvedTargetId = targetId ?? lessonId ?? ''
 
+            const target = await this.resolveCommentableTarget({
+                commentableType,
+                targetId: resolvedTargetId,
+                currentUserId,
+                requireAuth: true,
+            })
+
+            const userId = target.currentUserId!
             let parentCommentAuthorId: string | null = null
 
             if (parentId) {
                 const parentComment = await Comment.findOne({
                     where: {
                         id: parentId,
-                        commentable_type: 'LESSON',
-                        commentable_id: lessonId,
+                        commentable_type: commentableType,
+                        commentable_id: resolvedTargetId,
                     },
                     attributes: ['id', 'user_id'],
                 })
 
                 if (!parentComment) {
-                    throw new BadRequestError({ message: 'Bình luận cha không tồn tại trong bài học này' })
+                    throw new BadRequestError({
+                        message:
+                            commentableType === 'BLOG'
+                                ? 'Bình luận cha không tồn tại trong bài viết này'
+                                : 'Bình luận cha không tồn tại trong bài học này',
+                    })
                 }
 
                 parentCommentAuthorId = parentComment.user_id
             }
 
-            const validMentionUserIds = await this.resolveValidMentionUserIds(mentionedUserIds, content)
+            const [validMentionUserIds, verifiedAttachments] = await Promise.all([
+                this.resolveValidMentionUserIds(mentionedUserIds, content),
+                this.verifyCommentAttachments(attachments, userId),
+            ])
 
             const createdComment = await sequelize.transaction(async (t) => {
                 const comment = await Comment.create(
                     {
-                        commentable_type: 'LESSON',
-                        commentable_id: lessonId,
+                        commentable_type: commentableType,
+                        commentable_id: resolvedTargetId,
                         user_id: userId,
                         parent_id: parentId ?? null,
                         content: content.trim(),
@@ -433,6 +615,16 @@ class CommentService {
                     )
                 }
 
+                if (verifiedAttachments.length > 0) {
+                    await CommentAttachment.bulkCreate(
+                        verifiedAttachments.map((att) => ({
+                            comment_id: comment.id,
+                            ...att,
+                        })),
+                        { transaction: t },
+                    )
+                }
+
                 return comment
             })
 
@@ -446,12 +638,8 @@ class CommentService {
 
             const serialized = this.serializeComment(fullComment, 0)
 
-            this.emitSafe(() => {
-                const io = SocketConfig.getIO()
-                io.to(getLessonCommentsRoom(lessonId)).emit('comment:created', {
-                    lesson_id: lessonId,
-                    comment: serialized,
-                })
+            this.emitRoomEvent(commentableType, resolvedTargetId, 'comment:created', {
+                comment: serialized,
             })
 
             const mentionNotifyIds = validMentionUserIds.filter((id) => id !== userId)
@@ -464,9 +652,7 @@ class CommentService {
                 await this.notifyMentionedUsers({
                     actorId: userId,
                     mentionedUserIds: mentionNotifyIds,
-                    lessonId,
-                    lessonTitle: lesson.title,
-                    courseSlug,
+                    target,
                     commentId: fullComment.id,
                     parentId: fullComment.parent_id ?? null,
                 })
@@ -477,12 +663,29 @@ class CommentService {
                     actorId: userId,
                     recipientIds: [parentCommentAuthorId],
                     type: 'comment_reply',
-                    actionText: 'đã phản hồi bình luận của bạn ở bài',
-                    lessonId,
-                    lessonTitle: lesson.title,
-                    courseSlug,
+                    actionText:
+                        commentableType === 'BLOG'
+                            ? 'đã phản hồi bình luận của bạn ở bài viết'
+                            : 'đã phản hồi bình luận của bạn ở bài',
+                    target,
                     commentId: fullComment.id,
                     parentId: fullComment.parent_id ?? null,
+                })
+            } else if (
+                commentableType === 'BLOG' &&
+                !parentId &&
+                target.ownerId &&
+                target.ownerId !== userId &&
+                !mentionNotifyIds.includes(target.ownerId)
+            ) {
+                await this.createAndEmitNotification({
+                    actorId: userId,
+                    recipientIds: [target.ownerId],
+                    type: 'comment_reply',
+                    actionText: 'đã bình luận về bài viết',
+                    target,
+                    commentId: fullComment.id,
+                    parentId: null,
                 })
             }
 
@@ -492,27 +695,52 @@ class CommentService {
         }
     }
 
+    /**
+     * Cập nhật nội dung bình luận (chỉ chủ sở hữu bình luận)
+     */
     updateComment = async ({
+        commentableType = 'LESSON',
+        targetId,
         lessonId,
         commentId,
-        content,
+        content = '',
         mentionedUserIds,
+        attachments = [],
+        keepAttachmentIds,
         currentUserId,
     }: {
-        lessonId: string
+        commentableType?: CommentableType
+        targetId?: string
+        lessonId?: string
         commentId: string
-        content: string
+        content?: string
         mentionedUserIds?: string[]
+        attachments?: Array<{
+            upload_id: string
+            file_name?: string
+            mime_type?: string
+            file_size?: number
+        }>
+        keepAttachmentIds?: string[]
         currentUserId?: string
     }) => {
         try {
-            const { lesson, courseSlug, currentUserId: userId } = await this.verifyLessonAccess(lessonId, currentUserId)
+            const resolvedTargetId = targetId ?? lessonId ?? ''
+
+            const target = await this.resolveCommentableTarget({
+                commentableType,
+                targetId: resolvedTargetId,
+                currentUserId,
+                requireAuth: true,
+            })
+
+            const userId = target.currentUserId!
 
             const comment = await Comment.findOne({
                 where: {
                     id: commentId,
-                    commentable_type: 'LESSON',
-                    commentable_id: lessonId,
+                    commentable_type: commentableType,
+                    commentable_id: resolvedTargetId,
                 },
                 include: [
                     {
@@ -533,15 +761,19 @@ class CommentService {
 
             const existingMentionIds = new Set((comment.mentions ?? []).map((m) => m.mentioned_user_id))
             let newlyAddedMentionIds: string[] = []
+            let validMentionIds: string[] | undefined
 
             if (mentionedUserIds !== undefined) {
-                const validMentionIds = await this.resolveValidMentionUserIds(mentionedUserIds, content)
-
+                validMentionIds = await this.resolveValidMentionUserIds(mentionedUserIds, content)
                 newlyAddedMentionIds = validMentionIds.filter((id) => !existingMentionIds.has(id))
+            }
 
-                await sequelize.transaction(async (t) => {
-                    await comment.update({ content: content.trim() }, { transaction: t })
+            const verifiedAttachments = await this.verifyCommentAttachments(attachments, userId)
 
+            await sequelize.transaction(async (t) => {
+                await comment.update({ content: content.trim() }, { transaction: t })
+
+                if (validMentionIds !== undefined) {
                     await CommentMention.destroy({
                         where: {
                             comment_id: comment.id,
@@ -558,16 +790,34 @@ class CommentService {
                             { transaction: t, ignoreDuplicates: true },
                         )
                     }
-                })
-            } else {
-                await comment.update({ content: content.trim() })
-            }
+                }
+
+                if (keepAttachmentIds !== undefined) {
+                    await CommentAttachment.destroy({
+                        where: {
+                            comment_id: comment.id,
+                            ...(keepAttachmentIds.length > 0 ? { id: { [Op.notIn]: keepAttachmentIds } } : {}),
+                        },
+                        transaction: t,
+                    })
+                }
+
+                if (verifiedAttachments.length > 0) {
+                    await CommentAttachment.bulkCreate(
+                        verifiedAttachments.map((att) => ({
+                            comment_id: comment.id,
+                            ...att,
+                        })),
+                        { transaction: t },
+                    )
+                }
+            })
 
             const [updatedComment, childrenCountMap] = await Promise.all([
                 Comment.findByPk(comment.id, {
                     include: this.getCommentInclude(),
                 }),
-                this.getChildrenCountMap(lessonId, [comment.id]),
+                this.getChildrenCountMap(commentableType, resolvedTargetId, [comment.id]),
             ])
 
             if (!updatedComment) {
@@ -576,21 +826,15 @@ class CommentService {
 
             const serialized = this.serializeComment(updatedComment, childrenCountMap.get(comment.id) ?? 0)
 
-            this.emitSafe(() => {
-                const io = SocketConfig.getIO()
-                io.to(getLessonCommentsRoom(lessonId)).emit('comment:updated', {
-                    lesson_id: lessonId,
-                    comment: serialized,
-                })
+            this.emitRoomEvent(commentableType, resolvedTargetId, 'comment:updated', {
+                comment: serialized,
             })
 
             if (newlyAddedMentionIds.length > 0) {
                 await this.notifyMentionedUsers({
                     actorId: userId,
                     mentionedUserIds: newlyAddedMentionIds,
-                    lessonId,
-                    lessonTitle: lesson.title,
-                    courseSlug,
+                    target,
                     commentId: updatedComment.id,
                     parentId: updatedComment.parent_id ?? null,
                 })
@@ -602,24 +846,40 @@ class CommentService {
         }
     }
 
+    /**
+     * Xóa bình luận (chủ sở hữu bình luận hoặc admin)
+     */
     deleteComment = async ({
+        commentableType = 'LESSON',
+        targetId,
         lessonId,
         commentId,
         currentUserId,
     }: {
-        lessonId: string
+        commentableType?: CommentableType
+        targetId?: string
+        lessonId?: string
         commentId: string
         currentUserId?: string
     }) => {
         try {
-            const { currentUserId: userId } = await this.verifyLessonAccess(lessonId, currentUserId)
+            const resolvedTargetId = targetId ?? lessonId ?? ''
+
+            const target = await this.resolveCommentableTarget({
+                commentableType,
+                targetId: resolvedTargetId,
+                currentUserId,
+                requireAuth: true,
+            })
+
+            const userId = target.currentUserId!
 
             const [comment, currentUser] = await Promise.all([
                 Comment.findOne({
                     where: {
                         id: commentId,
-                        commentable_type: 'LESSON',
-                        commentable_id: lessonId,
+                        commentable_type: commentableType,
+                        commentable_id: resolvedTargetId,
                     },
                 }),
                 User.findByPk(userId, {
@@ -639,45 +899,43 @@ class CommentService {
 
             await comment.destroy()
 
-            this.emitSafe(() => {
-                const io = SocketConfig.getIO()
-                io.to(getLessonCommentsRoom(lessonId)).emit('comment:deleted', {
-                    lesson_id: lessonId,
-                    comment_id: commentId,
-                    parent_id: parentId,
-                })
+            this.emitRoomEvent(commentableType, resolvedTargetId, 'comment:deleted', {
+                comment_id: commentId,
+                parent_id: parentId,
             })
         } catch (error) {
             return handleServiceError(error)
         }
     }
 
+    /**
+     * Tìm kiếm người dùng gợi ý nhắc đến (@mention) trong bình luận
+     */
     getMentionCandidates = async ({
+        commentableType = 'LESSON',
+        targetId,
         lessonId,
         query = '',
         currentUserId,
     }: {
-        lessonId: string
+        commentableType?: CommentableType
+        targetId?: string
+        lessonId?: string
         query?: string
         currentUserId?: string
     }) => {
         try {
-            const { courseId, currentUserId: userId } = await this.verifyLessonAccess(lessonId, currentUserId)
+            const resolvedTargetId = targetId ?? lessonId ?? ''
 
-            const trimmedQuery = query.trim()
-
-            const courseMemberRows = await UserCourse.findAll({
-                where: {
-                    course_id: courseId,
-                    user_id: {
-                        [Op.ne]: userId,
-                    },
-                },
-                attributes: ['user_id'],
-                raw: true,
+            const target = await this.resolveCommentableTarget({
+                commentableType,
+                targetId: resolvedTargetId,
+                currentUserId,
+                requireAuth: true,
             })
 
-            const enrolledUserIds = courseMemberRows.map((row) => row.user_id)
+            const userId = target.currentUserId!
+            const trimmedQuery = query.trim()
 
             const searchFilter: WhereOptions = trimmedQuery
                 ? {
@@ -689,12 +947,43 @@ class CommentService {
                   }
                 : {}
 
-            const scopeFilter: WhereOptions =
-                enrolledUserIds.length > 0
-                    ? {
-                          [Op.or]: [{ id: { [Op.in]: enrolledUserIds } }, { role: 'admin' }],
-                      }
-                    : { role: 'admin' }
+            let scopeFilter: WhereOptions = {}
+
+            if (commentableType === 'LESSON') {
+                const lesson = await Lesson.findByPk(resolvedTargetId, {
+                    include: [
+                        {
+                            model: Chapter,
+                            as: 'chapter',
+                            attributes: ['course_id'],
+                        },
+                    ],
+                    attributes: ['id'],
+                })
+
+                const courseId = lesson?.chapter?.get('course_id')
+                const courseMemberRows = courseId
+                    ? await UserCourse.findAll({
+                          where: {
+                              course_id: courseId,
+                              user_id: {
+                                  [Op.ne]: userId,
+                              },
+                          },
+                          attributes: ['user_id'],
+                          raw: true,
+                      })
+                    : []
+
+                const enrolledUserIds = courseMemberRows.map((row) => row.user_id)
+
+                scopeFilter =
+                    enrolledUserIds.length > 0
+                        ? {
+                              [Op.or]: [{ id: { [Op.in]: enrolledUserIds } }, { role: 'admin' }],
+                          }
+                        : { role: 'admin' }
+            }
 
             const users = await User.findAll({
                 where: {

@@ -1,8 +1,10 @@
+import crypto from 'crypto'
 import { pickBy } from 'lodash'
-import { col, fn, Includeable, Op, UniqueConstraintError, WhereOptions } from 'sequelize'
+import { col, fn, Includeable, literal, Op, Transaction, UniqueConstraintError, WhereOptions } from 'sequelize'
+import slugify from 'slugify'
 
 import { ForBiddenError, NotFoundError, UnauthorizedError } from '../errors/errors'
-import { Blog, Comment, SavedBlog, User } from '../models'
+import { Blog, BlogTag, BlogTagMapping, Comment, SavedBlog, User } from '../models'
 import { sequelize } from '~/config/database'
 import handleServiceError from '~/utils/handleServiceError'
 
@@ -80,6 +82,161 @@ class BlogService {
     }
 
     /**
+     * Tạo slug duy nhất từ tiêu đề bài viết (tự thêm hậu tố ngắn nếu slug gốc đã tồn tại)
+     */
+    private generateUniqueSlug = async (title: string): Promise<string> => {
+        const baseSlug = (slugify(title, { lower: true, locale: 'vi', strict: true }) || 'blog').slice(0, 240)
+
+        const existing = await Blog.findOne({
+            where: { slug: baseSlug },
+            attributes: ['id'],
+        })
+
+        if (!existing) {
+            return baseSlug
+        }
+
+        const suffix = crypto.randomBytes(3).toString('hex')
+        return `${baseSlug}-${suffix}`
+    }
+
+    /**
+     * Chuẩn hóa danh sách tên tag, tái sử dụng tag đã có hoặc tạo mới và đồng bộ liên kết cho bài viết
+     */
+    private syncBlogTags = async ({
+        blogId,
+        tagNames,
+        transaction,
+    }: {
+        blogId: string
+        tagNames: string[]
+        transaction: Transaction
+    }) => {
+        const normalizedMap = new Map<string, string>()
+
+        for (const rawName of tagNames) {
+            const cleanName = rawName.trim().replace(/\s+/g, ' ').slice(0, 50)
+            if (!cleanName) continue
+
+            const tagSlug = slugify(cleanName, { lower: true, locale: 'vi', strict: true }).slice(0, 80)
+            if (!tagSlug || normalizedMap.has(tagSlug)) continue
+
+            normalizedMap.set(tagSlug, cleanName)
+            if (normalizedMap.size >= 5) break
+        }
+
+        await BlogTagMapping.destroy({
+            where: { blog_id: blogId },
+            transaction,
+        })
+
+        if (normalizedMap.size === 0) {
+            return
+        }
+
+        const slugs = Array.from(normalizedMap.keys())
+        const existingTags = await BlogTag.findAll({
+            where: {
+                slug: {
+                    [Op.in]: slugs,
+                },
+            },
+            transaction,
+        })
+
+        const tagBySlug = new Map<string, BlogTag>(existingTags.map((tag) => [tag.slug, tag]))
+
+        for (const [tagSlug, tagName] of normalizedMap.entries()) {
+            if (tagBySlug.has(tagSlug)) continue
+
+            try {
+                const createdTag = await BlogTag.create(
+                    {
+                        name: tagName,
+                        slug: tagSlug,
+                    },
+                    { transaction },
+                )
+                tagBySlug.set(tagSlug, createdTag)
+            } catch (error) {
+                if (error instanceof UniqueConstraintError) {
+                    const fallbackTag = await BlogTag.findOne({
+                        where: { slug: tagSlug },
+                        transaction,
+                    })
+                    if (fallbackTag) {
+                        tagBySlug.set(tagSlug, fallbackTag)
+                    }
+                } else {
+                    throw error
+                }
+            }
+        }
+
+        const mappingRows = slugs
+            .map((tagSlug) => tagBySlug.get(tagSlug)?.id)
+            .filter((tagId): tagId is string => Boolean(tagId))
+            .map((tagId) => ({
+                blog_id: blogId,
+                tag_id: tagId,
+            }))
+
+        if (mappingRows.length > 0) {
+            await BlogTagMapping.bulkCreate(mappingRows, {
+                transaction,
+                ignoreDuplicates: true,
+            })
+        }
+    }
+
+    /**
+     * Lấy danh sách tag phổ biến hoặc tìm kiếm tag có sẵn theo từ khóa
+     */
+    getBlogTags = async ({ q, limit = 10 }: { q?: string; limit?: number }) => {
+        try {
+            const trimmedQuery = q?.trim()
+            const where: WhereOptions = trimmedQuery
+                ? {
+                      [Op.or]: [
+                          { name: { [Op.like]: `%${trimmedQuery}%` } },
+                          { slug: { [Op.like]: `%${trimmedQuery}%` } },
+                      ],
+                  }
+                : {}
+
+            const rows = (await BlogTag.findAll({
+                where,
+                include: [
+                    {
+                        model: BlogTagMapping,
+                        as: 'blog_mappings',
+                        attributes: [],
+                        required: false,
+                    },
+                ],
+                attributes: ['id', 'name', 'slug', [fn('COUNT', col('blog_mappings.id')), 'blog_count']],
+                group: ['BlogTag.id'],
+                order: [
+                    [literal('blog_count'), 'DESC'],
+                    ['created_at', 'DESC'],
+                ],
+                limit,
+                subQuery: false,
+                raw: true,
+            })) as unknown as Array<{ id: string; name: string; slug: string; blog_count: string | number }>
+
+            return rows.map((row) => ({
+                id: row.id,
+                name: row.name,
+                slug: row.slug,
+                blog_count: Number(row.blog_count) || 0,
+            }))
+        } catch (error) {
+            return handleServiceError(error)
+        }
+    }
+
+    /**
      * Lấy danh sách blog có phân trang kèm bộ lọc từ khóa, tác giả và bài viết đã lưu
      */
     getBlogs = async ({
@@ -87,6 +244,7 @@ class BlogService {
         perPage,
         q,
         userId,
+        tag,
         saved = false,
         currentUserId,
     }: {
@@ -94,6 +252,7 @@ class BlogService {
         perPage: number
         q?: string
         userId?: string
+        tag?: string
         saved?: boolean
         currentUserId?: string
     }) => {
@@ -132,14 +291,41 @@ class BlogService {
             const where: WhereOptions = conditions.length > 0 ? { [Op.and]: conditions } : {}
 
             /**
-             * Gắn thông tin tác giả và inner-join bảng saved_blogs khi lọc các bài viết đã lưu
+             * Gắn thông tin tác giả, tags và inner-join bảng trung gian khi lọc theo bài viết đã lưu hoặc tag
              */
             const include: Includeable[] = [
                 {
                     model: User,
                     as: 'author',
                 },
+                {
+                    model: BlogTag,
+                    as: 'tags',
+                    attributes: ['id', 'name', 'slug'],
+                    through: { attributes: [] },
+                },
             ]
+
+            const trimmedTag = tag?.trim().toLowerCase()
+            if (trimmedTag) {
+                include.push({
+                    model: BlogTagMapping,
+                    as: 'tag_mappings',
+                    attributes: [],
+                    required: true,
+                    include: [
+                        {
+                            model: BlogTag,
+                            as: 'tag',
+                            where: {
+                                slug: trimmedTag,
+                            },
+                            attributes: [],
+                            required: true,
+                        },
+                    ],
+                })
+            }
 
             if (saved && currentUserId) {
                 include.push({
@@ -180,15 +366,24 @@ class BlogService {
     }
 
     /**
-     * Lấy chi tiết một blog theo ID kèm tác giả, trạng thái đã lưu và số bình luận
+     * Lấy chi tiết một blog theo slug (hỗ trợ tìm theo ID nếu truyền UUID) kèm tác giả, trạng thái đã lưu và số bình luận
      */
-    getBlogById = async ({ blogId, currentUserId }: { blogId: string; currentUserId?: string }) => {
+    getBlogBySlug = async ({ slug, currentUserId }: { slug: string; currentUserId?: string }) => {
         try {
-            const blog = await Blog.findByPk(blogId, {
+            const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug)
+
+            const blog = await Blog.findOne({
+                where: isUuid ? { [Op.or]: [{ slug }, { id: slug }] } : { slug },
                 include: [
                     {
                         model: User,
                         as: 'author',
+                    },
+                    {
+                        model: BlogTag,
+                        as: 'tags',
+                        attributes: ['id', 'name', 'slug'],
+                        through: { attributes: [] },
                     },
                 ],
             })
@@ -210,24 +405,45 @@ class BlogService {
         currentUserId,
         title,
         content,
+        tags,
     }: {
         currentUserId?: string
         title: string
         content: string
+        tags?: string[]
     }) => {
         try {
             if (!currentUserId) {
                 throw new UnauthorizedError({ message: 'Unauthorized' })
             }
 
-            const createdBlog = await Blog.create({
-                user_id: currentUserId,
-                title: title.trim(),
-                content: content.trim(),
+            const trimmedTitle = title.trim()
+            const slug = await this.generateUniqueSlug(trimmedTitle)
+
+            const createdBlog = await sequelize.transaction(async (transaction) => {
+                const blog = await Blog.create(
+                    {
+                        user_id: currentUserId,
+                        title: trimmedTitle,
+                        slug,
+                        content: content.trim(),
+                    },
+                    { transaction },
+                )
+
+                if (tags && tags.length > 0) {
+                    await this.syncBlogTags({
+                        blogId: blog.id,
+                        tagNames: tags,
+                        transaction,
+                    })
+                }
+
+                return blog
             })
 
-            return await this.getBlogById({
-                blogId: createdBlog.id,
+            return await this.getBlogBySlug({
+                slug: createdBlog.slug,
                 currentUserId,
             })
         } catch (error) {
@@ -243,11 +459,13 @@ class BlogService {
         currentUserId,
         title,
         content,
+        tags,
     }: {
         blogId: string
         currentUserId?: string
         title?: string
         content?: string
+        tags?: string[]
     }) => {
         try {
             /**
@@ -278,10 +496,22 @@ class BlogService {
                 (value) => value !== undefined,
             )
 
-            await blog.update(updatePayload)
+            await sequelize.transaction(async (transaction) => {
+                if (Object.keys(updatePayload).length > 0) {
+                    await blog.update(updatePayload, { transaction })
+                }
 
-            return await this.getBlogById({
-                blogId: blog.id,
+                if (tags !== undefined) {
+                    await this.syncBlogTags({
+                        blogId: blog.id,
+                        tagNames: tags,
+                        transaction,
+                    })
+                }
+            })
+
+            return await this.getBlogBySlug({
+                slug: blog.slug,
                 currentUserId,
             })
         } catch (error) {
