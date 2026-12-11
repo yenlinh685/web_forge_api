@@ -6,6 +6,7 @@ import courseRoute from './course'
 import lessonRoute from './lesson'
 import meRoute from './me'
 import notificationRoute from './notification'
+import roadmapRoute from './roadmap'
 import s3Route from './s3'
 import searchRoute from './search'
 import statsRoute from './stats'
@@ -17,6 +18,7 @@ const route = (app: Express) => {
     app.use('/api/me', meRoute)
     app.use('/api/s3', s3Route)
     app.use('/api/courses', courseRoute)
+    app.use('/api/roadmaps', roadmapRoute)
     app.use('/api/lessons', lessonRoute)
     app.use('/api/search', searchRoute)
     app.use('/api/notifications', notificationRoute)
