@@ -6,8 +6,14 @@ import RoadmapService from '../services/RoadmapService'
 import {
     CreateCheckpointRequest,
     CreateRoadmapRequest,
+    DeleteCheckpointRequest,
+    DeleteRoadmapRequest,
     GetRoadmapBySlugRequest,
     GetRoadmapsRequest,
+    ReorderCheckpointsRequest,
+    SyncCheckpointCoursesRequest,
+    UpdateCheckpointRequest,
+    UpdateRoadmapRequest,
 } from '../validators/api/roadmapSchema'
 import decodedToken from '~/utils/decodedToken'
 
@@ -59,6 +65,25 @@ class RoadmapController {
         res.status(201).json(responseData(roadmap))
     }
 
+    // [PATCH] /api/roadmaps/:roadmap_id
+    updateRoadmap = async (req: UpdateRoadmapRequest, res: Response) => {
+        const { roadmap_id } = req.params
+        const roadmap = await RoadmapService.updateRoadmap({
+            roadmapId: roadmap_id,
+            data: req.body,
+        })
+
+        res.json(responseData(roadmap))
+    }
+
+    // [DELETE] /api/roadmaps/:roadmap_id
+    deleteRoadmap = async (req: DeleteRoadmapRequest, res: Response) => {
+        const { roadmap_id } = req.params
+        const result = await RoadmapService.deleteRoadmap(roadmap_id)
+
+        res.json(responseData(result))
+    }
+
     // [POST] /api/roadmaps/:roadmap_id/checkpoints
     createCheckpoint = async (req: CreateCheckpointRequest, res: Response) => {
         const { roadmap_id } = req.params
@@ -68,6 +93,56 @@ class RoadmapController {
         })
 
         res.status(201).json(responseData(checkpoint))
+    }
+
+    // [PATCH] /api/roadmaps/:roadmap_id/checkpoints/reorder
+    reorderCheckpoints = async (req: ReorderCheckpointsRequest, res: Response) => {
+        const { roadmap_id } = req.params
+        const { ordered_ids } = req.body
+
+        const result = await RoadmapService.reorderCheckpoints({
+            roadmapId: roadmap_id,
+            orderedIds: ordered_ids,
+        })
+
+        res.json(responseData(result))
+    }
+
+    // [PATCH] /api/roadmaps/:roadmap_id/checkpoints/:checkpoint_id
+    updateCheckpoint = async (req: UpdateCheckpointRequest, res: Response) => {
+        const { roadmap_id, checkpoint_id } = req.params
+        const checkpoint = await RoadmapService.updateCheckpoint({
+            roadmapId: roadmap_id,
+            checkpointId: checkpoint_id,
+            data: req.body,
+        })
+
+        res.json(responseData(checkpoint))
+    }
+
+    // [DELETE] /api/roadmaps/:roadmap_id/checkpoints/:checkpoint_id
+    deleteCheckpoint = async (req: DeleteCheckpointRequest, res: Response) => {
+        const { roadmap_id, checkpoint_id } = req.params
+        const result = await RoadmapService.deleteCheckpoint({
+            roadmapId: roadmap_id,
+            checkpointId: checkpoint_id,
+        })
+
+        res.json(responseData(result))
+    }
+
+    // [PUT] /api/roadmaps/:roadmap_id/checkpoints/:checkpoint_id/courses
+    syncCheckpointCourses = async (req: SyncCheckpointCoursesRequest, res: Response) => {
+        const { roadmap_id, checkpoint_id } = req.params
+        const { courses } = req.body
+
+        const synced = await RoadmapService.syncCheckpointCourses({
+            roadmapId: roadmap_id,
+            checkpointId: checkpoint_id,
+            courses,
+        })
+
+        res.json(responseData(synced))
     }
 }
 
