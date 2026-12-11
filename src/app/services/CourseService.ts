@@ -24,6 +24,7 @@ class CourseService {
         description,
         category_id,
         level,
+        status,
         upload_id,
         currentUserId,
         slug,
@@ -34,11 +35,12 @@ class CourseService {
         description: string
         category_id: string
         level: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'
+        status?: 'PUBLISHED' | 'ARCHIVED'
         upload_id: string
         currentUserId: string
         slug: string
         tag_id: string
-        detail?: string
+        detail?: string | null
     }) => {
         try {
             /**
@@ -62,19 +64,23 @@ class CourseService {
              */
             const objectKey = await S3Service.verifyUploadId({ uploadId: upload_id, currentUserId, folder: 'courses' })
 
+            const normalizedSlug = slugify(slug, { lower: true, locale: 'vi', strict: true })
+            if (!normalizedSlug) {
+                throw new BadRequestError({ message: 'Slug khóa học không hợp lệ' })
+            }
+
             /**
              * check if title and slug is exist
              */
-
             const [hasTitle, hasSlug] = await Promise.all([
-                Course.findOne({
+                Course.unscoped().findOne({
                     where: {
                         title,
                     },
                 }),
-                Course.findOne({
+                Course.unscoped().findOne({
                     where: {
-                        slug,
+                        slug: normalizedSlug,
                     },
                 }),
             ])
@@ -90,7 +96,7 @@ class CourseService {
             /**
              * get last course to get sort_order
              */
-            const lastCourse = await Course.findOne({
+            const lastCourse = await Course.unscoped().findOne({
                 order: [['sort_order', 'DESC']],
                 attributes: ['sort_order'],
             })
@@ -104,11 +110,12 @@ class CourseService {
                 category_id,
                 level,
                 thumbnail_path: objectKey,
-                status: 'PUBLISHED',
+                status: status ?? 'PUBLISHED',
                 sort_order: (lastCourse?.get('sort_order') || 0) + 10,
-                slug: slugify(slug, { lower: true, locale: 'vi', strict: true }),
+                slug: normalizedSlug,
                 tag_id,
                 detail: detail ?? null,
+                created_by: currentUserId,
             })
 
             return createdCourse

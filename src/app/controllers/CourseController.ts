@@ -17,7 +17,7 @@ class CourseController {
     // [POST] /courses
     createCourse = async (req: CreateCourseRequest, res: Response, next: NextFunction) => {
         try {
-            const { title, description, category_id, level, upload_id, slug, tag_id, detail } = req.body
+            const { title, description, category_id, level, status, upload_id, slug, tag_id, detail } = req.body
 
             const decoded = req.decoded
 
@@ -30,6 +30,7 @@ class CourseController {
                 description,
                 category_id,
                 level,
+                status,
                 upload_id,
                 currentUserId: decoded.sub,
                 slug,

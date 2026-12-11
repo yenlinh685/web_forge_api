@@ -6,16 +6,35 @@ import { COURSE_LEVELS, COURSE_STATUS } from '~/types/course.type'
 
 export const createCourseSchema = z.object({
     body: z.object({
-        title: z.string({ error: 'Vui lòng nhập tiêu đề khóa học' }).trim(),
-        description: z.string({ error: 'Vui lòng nhập mô tả khóa học' }).trim(),
-        slug: z.string({ error: 'Vui lòng nhập slug khóa học' }).trim(),
+        title: z
+            .string({ error: 'Vui lòng nhập tiêu đề khóa học' })
+            .trim()
+            .min(1, { message: 'Tiêu đề khóa học không được để trống' })
+            .max(255, { message: 'Tiêu đề khóa học tối đa 255 ký tự' }),
+        description: z
+            .string({ error: 'Vui lòng nhập mô tả khóa học' })
+            .trim()
+            .min(1, { message: 'Mô tả khóa học không được để trống' })
+            .max(255, { message: 'Mô tả ngắn tối đa 255 ký tự' }),
+        slug: z
+            .string({ error: 'Vui lòng nhập slug khóa học' })
+            .trim()
+            .min(1, { message: 'Slug khóa học không được để trống' })
+            .max(255, { message: 'Slug khóa học tối đa 255 ký tự' }),
         tag_id: z.uuidv7({ error: 'Tag_id không hợp lệ' }),
         category_id: z.uuidv7({ error: 'Mã danh mục không hợp lệ' }),
         level: z.enum(COURSE_LEVELS, {
             error: `Cấp độ không hợp lệ, chỉ chấp nhận: ${COURSE_LEVELS.join(', ')}`,
         }),
-        upload_id: z.string({ error: 'Vui lòng nhập upload_id' }), // get object_key from upload_id in redis
-        detail: z.string({ error: 'Vui lòng nhập chi tiết khóa học' }).optional(),
+        status: z
+            .enum(COURSE_STATUS, {
+                error: `Trạng thái không hợp lệ, chỉ chấp nhận: ${COURSE_STATUS.join(', ')}`,
+            })
+            .optional(),
+        upload_id: z.string({ error: 'Vui lòng tải lên ảnh bìa khóa học' }).min(1, {
+            message: 'Vui lòng tải lên ảnh bìa khóa học',
+        }),
+        detail: z.string().nullable().optional(),
     }),
 })
 
