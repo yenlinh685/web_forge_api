@@ -11,6 +11,7 @@ import {
     getCourseBySlugSchema,
     getCoursesSchema,
     registerCourseSchema,
+    updateCourseSchema,
 } from '~/app/validators/api/courseSchema'
 
 const router = express.Router()
@@ -18,6 +19,7 @@ const router = express.Router()
 router.get('/', validate(getCoursesSchema), CourseController.getCourses)
 router.get('/admin', verifyToken, VerifyAdmin, validate(getAdminCoursesSchema), CourseController.getAdminCourses)
 router.post('/', verifyToken, VerifyAdmin, validate(createCourseSchema), CourseController.createCourse)
+router.patch('/:course_id', verifyToken, VerifyAdmin, validate(updateCourseSchema), CourseController.updateCourse)
 router.get('/categories', CourseController.getCategories)
 router.get('/tags', CourseController.getAllTags)
 router.get('/:slug', validate(getCourseBySlugSchema), CourseController.getCourseBySlug)

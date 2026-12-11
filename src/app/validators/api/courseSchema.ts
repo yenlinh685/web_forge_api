@@ -38,6 +38,36 @@ export const createCourseSchema = z.object({
     }),
 })
 
+export const updateCourseSchema = z.object({
+    params: z.object({
+        course_id: z.uuidv7({ error: 'Mã khóa học không hợp lệ, phải là UUIDV7' }),
+    }),
+    body: z
+        .object({
+            title: z.string().trim().min(1, { message: 'Tiêu đề không được để trống' }).max(255).optional(),
+            description: z.string().trim().min(1, { message: 'Mô tả không được để trống' }).max(255).optional(),
+            slug: z.string().trim().min(1, { message: 'Slug không được để trống' }).max(255).optional(),
+            tag_id: z.uuidv7({ error: 'Tag_id không hợp lệ' }).optional(),
+            category_id: z.uuidv7({ error: 'Mã danh mục không hợp lệ' }).optional(),
+            level: z
+                .enum(COURSE_LEVELS, {
+                    error: `Cấp độ không hợp lệ, chỉ chấp nhận: ${COURSE_LEVELS.join(', ')}`,
+                })
+                .optional(),
+            status: z
+                .enum(COURSE_STATUS, {
+                    error: `Trạng thái không hợp lệ, chỉ chấp nhận: ${COURSE_STATUS.join(', ')}`,
+                })
+                .optional(),
+            upload_id: z.string().min(1).optional(),
+            detail: z.string().nullable().optional(),
+            sort_order: z.coerce.number().int().min(0).optional(),
+        })
+        .refine((data) => Object.values(data).some((value) => value !== undefined), {
+            message: 'Cần ít nhất một trường để cập nhật khóa học',
+        }),
+})
+
 export const getCourseBySlugSchema = z.object({
     params: z.object({
         slug: z.string({ error: 'Vui lòng nhập slug khóa học' }).trim(),
@@ -86,6 +116,10 @@ export const getAdminCoursesSchema = z.object({
 })
 
 export type CreateCourseRequest = TypedRequest<z.infer<typeof createCourseSchema>['body']>
+export type UpdateCourseRequest = TypedRequest<
+    z.infer<typeof updateCourseSchema>['body'],
+    z.infer<typeof updateCourseSchema>['params']
+>
 export type GetCoursesRequest = TypedRequest<any, any, z.infer<typeof getCoursesSchema>['query']>
 export type GetAdminCoursesRequest = TypedRequest<any, any, z.infer<typeof getAdminCoursesSchema>['query']>
 export type GetCourseByIdRequest = TypedRequest<any, z.infer<typeof getCourseBySlugSchema>['params']>

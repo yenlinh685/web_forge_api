@@ -11,6 +11,7 @@ import {
     GetCourseByIdRequest,
     GetCoursesRequest,
     RegisterCourseRequest,
+    UpdateCourseRequest,
 } from '../validators/api/courseSchema'
 
 class CourseController {
@@ -74,6 +75,28 @@ class CourseController {
         }
     }
 
+    // [PATCH] /courses/:course_id
+    updateCourse = async (req: UpdateCourseRequest, res: Response, next: NextFunction) => {
+        try {
+            const { course_id } = req.params
+            const decoded = req.decoded
+
+            if (!decoded) {
+                throw new UnauthorizedError({ message: 'Unauthorized' })
+            }
+
+            const course = await CourseService.updateCourse({
+                courseId: course_id,
+                currentUserId: decoded.sub,
+                data: req.body,
+            })
+
+            res.json(responseData(course))
+        } catch (error) {
+            return next(error)
+        }
+    }
+
     // [GET] /courses
     getCourses = async (req: GetCoursesRequest, res: Response, next: NextFunction) => {
         try {
@@ -103,6 +126,28 @@ class CourseController {
                     per_page: Number(per_page),
                 }),
             )
+        } catch (error) {
+            return next(error)
+        }
+    }
+
+    // [PATCH] /courses/:course_id
+    updateCourse = async (req: UpdateCourseRequest, res: Response, next: NextFunction) => {
+        try {
+            const { course_id } = req.params
+            const decoded = req.decoded
+
+            if (!decoded) {
+                throw new UnauthorizedError({ message: 'Unauthorized' })
+            }
+
+            const course = await CourseService.updateCourse({
+                courseId: course_id,
+                currentUserId: decoded.sub,
+                data: req.body,
+            })
+
+            res.json(responseData(course))
         } catch (error) {
             return next(error)
         }

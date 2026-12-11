@@ -276,6 +276,103 @@ class CourseService {
         }
     }
 
+    updateCourse = async ({
+        courseId,
+        currentUserId,
+        data,
+    }: {
+        courseId: string
+        currentUserId: string
+        data: {
+            title?: string
+            description?: string
+            slug?: string
+            category_id?: string
+            tag_id?: string
+            level?: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'
+            status?: 'PUBLISHED' | 'ARCHIVED'
+            upload_id?: string
+            detail?: string | null
+            sort_order?: number
+        }
+    }) => {
+        try {
+            const course = await Course.unscoped().findByPk(courseId)
+            if (!course) {
+                throw new NotFoundError({ message: 'Khóa học không tồn tại' })
+            }
+
+            if (data.category_id) {
+                const category = await CourseCategory.findByPk(data.category_id)
+                if (!category) {
+                    throw new NotFoundError({ message: 'Danh mục không tồn tại' })
+                }
+            }
+
+            if (data.tag_id) {
+                const tag = await CourseTag.findByPk(data.tag_id)
+                if (!tag) {
+                    throw new NotFoundError({ message: 'Tag không tồn tại' })
+                }
+            }
+
+            const updatePayload: Record<string, any> = { ...data }
+            delete updatePayload.upload_id
+
+            if (data.title !== undefined) {
+                const hasTitle = await Course.unscoped().findOne({
+                    where: {
+                        title: data.title,
+                        id: { [Op.ne]: courseId },
+                    },
+                    attributes: ['id'],
+                })
+                if (hasTitle) {
+                    throw new BadRequestError({ message: 'Tiêu đề khóa học đã tồn tại' })
+                }
+            }
+
+            if (data.slug !== undefined) {
+                const normalizedSlug = slugify(data.slug, { lower: true, locale: 'vi', strict: true })
+                if (!normalizedSlug) {
+                    throw new BadRequestError({ message: 'Slug khóa học không hợp lệ' })
+                }
+
+                const hasSlug = await Course.unscoped().findOne({
+                    where: {
+                        slug: normalizedSlug,
+                        id: { [Op.ne]: courseId },
+                    },
+                    attributes: ['id'],
+                })
+                if (hasSlug) {
+                    throw new BadRequestError({ message: 'Slug khóa học đã tồn tại' })
+                }
+
+                updatePayload.slug = normalizedSlug
+            }
+
+            if (data.upload_id) {
+                const objectKey = await S3Service.verifyUploadId({
+                    uploadId: data.upload_id,
+                    currentUserId,
+                    folder: 'courses',
+                })
+                updatePayload.thumbnail_path = objectKey
+            }
+
+            await course.update(updatePayload)
+            return await Course.unscoped().findByPk(courseId, {
+                include: [
+                    { model: CourseCategory, as: 'category' },
+                    { model: CourseTag, as: 'tag' },
+                ],
+            })
+        } catch (error) {
+            return handleServiceError(error)
+        }
+    }
+
     getCategories = async () => {
         try {
             return await CourseCategory.findAll()
