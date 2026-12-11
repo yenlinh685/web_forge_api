@@ -36,6 +36,16 @@ class Course extends Model<InferAttributes<Course>, InferCreationAttributes<Cour
         this.belongsTo(models.User, { foreignKey: 'created_by', as: 'creator' })
         this.hasMany(models.UserCourse, { foreignKey: 'course_id', as: 'user_courses' })
         this.hasMany(models.Chapter, { foreignKey: 'course_id', as: 'chapters' })
+        this.hasMany(models.RoadmapCheckpointCourse, {
+            foreignKey: 'course_id',
+            as: 'roadmap_checkpoint_courses',
+        })
+        this.belongsToMany(models.RoadmapCheckpoint, {
+            through: models.RoadmapCheckpointCourse,
+            foreignKey: 'course_id',
+            otherKey: 'checkpoint_id',
+            as: 'roadmap_checkpoints',
+        })
     }
 }
 
