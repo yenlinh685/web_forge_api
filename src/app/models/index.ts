@@ -19,6 +19,9 @@ import LessonVideo from './LessonVideoModel'
 import Notification from './NotificationModel'
 import NotificationRecipient from './NotificationRecipientModel'
 import RefreshToken from './RefreshTokenModel'
+import RoadmapCheckpointCourse from './RoadmapCheckpointCourseModel'
+import RoadmapCheckpoint from './RoadmapCheckpointModel'
+import Roadmap from './RoadmapModel'
 import SavedBlog from './SavedBlogModel'
 import TestCase from './TestCaseModel'
 import UserCourse from './UserCourseModel'
@@ -57,6 +60,9 @@ export {
     Notification,
     NotificationRecipient,
     RefreshToken,
+    Roadmap,
+    RoadmapCheckpoint,
+    RoadmapCheckpointCourse,
     SavedBlog,
     TestCase,
     User,
