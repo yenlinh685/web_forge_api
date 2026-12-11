@@ -13,6 +13,16 @@ class StatsController {
             return next(error)
         }
     }
+
+    getAdminOverview = async (req: Request, res: Response, next: NextFunction) => {
+        try {
+            const stats = await StatsService.getAdminOverview()
+
+            res.json(responseData(stats))
+        } catch (error) {
+            return next(error)
+        }
+    }
 }
 
 export default new StatsController()
