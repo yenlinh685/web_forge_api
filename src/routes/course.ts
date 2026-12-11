@@ -7,6 +7,7 @@ import verifyToken from '~/app/middlewares/verifyToken'
 import { createChapterSchema } from '~/app/validators/api/chapterSchema'
 import {
     createCourseSchema,
+    deleteCourseSchema,
     getAdminCoursesSchema,
     getCourseBySlugSchema,
     getCoursesSchema,
@@ -20,6 +21,7 @@ router.get('/', validate(getCoursesSchema), CourseController.getCourses)
 router.get('/admin', verifyToken, VerifyAdmin, validate(getAdminCoursesSchema), CourseController.getAdminCourses)
 router.post('/', verifyToken, VerifyAdmin, validate(createCourseSchema), CourseController.createCourse)
 router.patch('/:course_id', verifyToken, VerifyAdmin, validate(updateCourseSchema), CourseController.updateCourse)
+router.delete('/:course_id', verifyToken, VerifyAdmin, validate(deleteCourseSchema), CourseController.deleteCourse)
 router.get('/categories', CourseController.getCategories)
 router.get('/tags', CourseController.getAllTags)
 router.get('/:slug', validate(getCourseBySlugSchema), CourseController.getCourseBySlug)

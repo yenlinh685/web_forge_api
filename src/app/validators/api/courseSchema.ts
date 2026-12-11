@@ -68,6 +68,12 @@ export const updateCourseSchema = z.object({
         }),
 })
 
+export const deleteCourseSchema = z.object({
+    params: z.object({
+        course_id: z.uuidv7({ error: 'Mã khóa học không hợp lệ, phải là UUIDV7' }),
+    }),
+})
+
 export const getCourseBySlugSchema = z.object({
     params: z.object({
         slug: z.string({ error: 'Vui lòng nhập slug khóa học' }).trim(),
@@ -120,6 +126,7 @@ export type UpdateCourseRequest = TypedRequest<
     z.infer<typeof updateCourseSchema>['body'],
     z.infer<typeof updateCourseSchema>['params']
 >
+export type DeleteCourseRequest = TypedRequest<any, z.infer<typeof deleteCourseSchema>['params']>
 export type GetCoursesRequest = TypedRequest<any, any, z.infer<typeof getCoursesSchema>['query']>
 export type GetAdminCoursesRequest = TypedRequest<any, any, z.infer<typeof getAdminCoursesSchema>['query']>
 export type GetCourseByIdRequest = TypedRequest<any, z.infer<typeof getCourseBySlugSchema>['params']>

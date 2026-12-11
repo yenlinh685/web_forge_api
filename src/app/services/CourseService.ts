@@ -126,80 +126,6 @@ class CourseService {
         }
     }
 
-    getCourses = async ({
-        page,
-        per_page,
-        trending,
-        level,
-        category_id,
-        tag_id,
-        q,
-        currentUserId,
-    }: {
-        page: number
-        per_page: number
-        trending: boolean
-        level?: string
-        category_id?: string
-        tag_id?: string
-        q?: string
-        currentUserId?: string
-    }) => {
-        try {
-            const { rows: courses, count: total } = await Course.findAndCountAll({
-                limit: per_page,
-                offset: (page - 1) * per_page,
-                ...(trending && {
-                    order: [['student_count', 'DESC']],
-                }),
-                attributes: {
-                    include: [
-                        [
-                            sequelize.literal(`
-                                (
-                                    SELECT EXISTS (
-                                        SELECT 1
-                                        FROM user_courses
-                                        WHERE user_courses.course_id = Course.id
-                                        AND user_courses.user_id = ${sequelize.escape(currentUserId || '')}
-                                    )
-                                )
-                            `),
-                            'is_joined',
-                        ],
-                    ],
-                },
-                include: [
-                    {
-                        model: CourseCategory,
-                        as: 'category',
-                    },
-                    {
-                        model: CourseTag,
-                        as: 'tag',
-                    },
-                ],
-                where: pickBy(
-                    {
-                        level,
-                        category_id,
-                        tag_id,
-                        title: q
-                            ? sequelize.literal(
-                                  `MATCH(title, description) AGAINST(${sequelize.escape(q + '*')} IN BOOLEAN MODE)`,
-                              )
-                            : undefined,
-                    },
-                    (value) => value !== undefined && value !== null,
-                ),
-            })
-
-            return { courses, total }
-        } catch (error) {
-            return handleServiceError(error)
-        }
-    }
-
     getAdminCourses = async ({
         page,
         per_page,
@@ -368,6 +294,94 @@ class CourseService {
                     { model: CourseTag, as: 'tag' },
                 ],
             })
+        } catch (error) {
+            return handleServiceError(error)
+        }
+    }
+
+    deleteCourse = async (courseId: string) => {
+        try {
+            const course = await Course.unscoped().findByPk(courseId)
+            if (!course) {
+                throw new NotFoundError({ message: 'Khóa học không tồn tại' })
+            }
+
+            await course.destroy()
+            return { id: courseId }
+        } catch (error) {
+            return handleServiceError(error)
+        }
+    }
+
+    getCourses = async ({
+        page,
+        per_page,
+        trending,
+        level,
+        category_id,
+        tag_id,
+        q,
+        currentUserId,
+    }: {
+        page: number
+        per_page: number
+        trending: boolean
+        level?: string
+        category_id?: string
+        tag_id?: string
+        q?: string
+        currentUserId?: string
+    }) => {
+        try {
+            const { rows: courses, count: total } = await Course.findAndCountAll({
+                limit: per_page,
+                offset: (page - 1) * per_page,
+                ...(trending && {
+                    order: [['student_count', 'DESC']],
+                }),
+                attributes: {
+                    include: [
+                        [
+                            sequelize.literal(`
+                                (
+                                    SELECT EXISTS (
+                                        SELECT 1
+                                        FROM user_courses
+                                        WHERE user_courses.course_id = Course.id
+                                        AND user_courses.user_id = ${sequelize.escape(currentUserId || '')}
+                                    )
+                                )
+                            `),
+                            'is_joined',
+                        ],
+                    ],
+                },
+                include: [
+                    {
+                        model: CourseCategory,
+                        as: 'category',
+                    },
+                    {
+                        model: CourseTag,
+                        as: 'tag',
+                    },
+                ],
+                where: pickBy(
+                    {
+                        level,
+                        category_id,
+                        tag_id,
+                        title: q
+                            ? sequelize.literal(
+                                  `MATCH(title, description) AGAINST(${sequelize.escape(q + '*')} IN BOOLEAN MODE)`,
+                              )
+                            : undefined,
+                    },
+                    (value) => value !== undefined && value !== null,
+                ),
+            })
+
+            return { courses, total }
         } catch (error) {
             return handleServiceError(error)
         }
