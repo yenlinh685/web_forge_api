@@ -1,4 +1,5 @@
 import { pickBy } from 'lodash'
+import { Op } from 'sequelize'
 import slugify from 'slugify'
 
 import { BadRequestError, ConflictError, NotFoundError, UnauthorizedError } from '../errors/errors'
@@ -184,6 +185,82 @@ class CourseService {
                     },
                     (value) => value !== undefined && value !== null,
                 ),
+            })
+
+            return { courses, total }
+        } catch (error) {
+            return handleServiceError(error)
+        }
+    }
+
+    getAdminCourses = async ({
+        page,
+        per_page,
+        level,
+        status,
+        category_id,
+        tag_id,
+        q,
+    }: {
+        page: number
+        per_page: number
+        level?: string
+        status?: 'PUBLISHED' | 'ARCHIVED'
+        category_id?: string
+        tag_id?: string
+        q?: string
+    }) => {
+        try {
+            const whereClause: Record<string, any> = pickBy(
+                {
+                    level,
+                    status,
+                    category_id,
+                    tag_id,
+                },
+                (value) => value !== undefined && value !== null,
+            )
+
+            if (q) {
+                whereClause[Op.or as any] = [
+                    { title: { [Op.like]: `%${q}%` } },
+                    { description: { [Op.like]: `%${q}%` } },
+                    { slug: { [Op.like]: `%${q}%` } },
+                ]
+            }
+
+            const { rows: courses, count: total } = await Course.unscoped().findAndCountAll({
+                limit: per_page,
+                offset: (page - 1) * per_page,
+                order: [
+                    ['created_at', 'DESC'],
+                    ['sort_order', 'ASC'],
+                ],
+                attributes: {
+                    include: [
+                        [
+                            sequelize.literal(`
+                                (
+                                    SELECT COUNT(*)
+                                    FROM chapters
+                                    WHERE chapters.course_id = Course.id
+                                )
+                            `),
+                            'chapters_count',
+                        ],
+                    ],
+                },
+                include: [
+                    {
+                        model: CourseCategory,
+                        as: 'category',
+                    },
+                    {
+                        model: CourseTag,
+                        as: 'tag',
+                    },
+                ],
+                where: whereClause,
             })
 
             return { courses, total }

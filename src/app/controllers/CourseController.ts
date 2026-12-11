@@ -7,6 +7,7 @@ import CourseService from '../services/CourseService'
 import { CreateChapterRequest } from '../validators/api/chapterSchema'
 import {
     CreateCourseRequest,
+    GetAdminCoursesRequest,
     GetCourseByIdRequest,
     GetCoursesRequest,
     RegisterCourseRequest,
@@ -37,6 +38,36 @@ class CourseController {
             })
 
             res.status(201).json(responseData(course))
+        } catch (error) {
+            return next(error)
+        }
+    }
+
+    // [GET] /courses/admin
+    getAdminCourses = async (req: GetAdminCoursesRequest, res: Response, next: NextFunction) => {
+        try {
+            const { page, per_page, level, status, category_id, tag_id, q } = req.query
+
+            const { courses, total } = await CourseService.getAdminCourses({
+                page: Number(page),
+                per_page: Number(per_page),
+                level,
+                status,
+                category_id,
+                tag_id,
+                q,
+            })
+
+            res.json(
+                responsePagination({
+                    req,
+                    data: courses,
+                    total,
+                    count: courses.length,
+                    current_page: Number(page),
+                    per_page: Number(per_page),
+                }),
+            )
         } catch (error) {
             return next(error)
         }

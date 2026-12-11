@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { paginationSchema } from './commonSchema'
 import { TypedRequest } from '~/app/validators/types/request.type'
-import { COURSE_LEVELS } from '~/types/course.type'
+import { COURSE_LEVELS, COURSE_STATUS } from '~/types/course.type'
 
 export const createCourseSchema = z.object({
     body: z.object({
@@ -48,7 +48,26 @@ export const getCoursesSchema = z.object({
     }),
 })
 
+export const getAdminCoursesSchema = z.object({
+    query: paginationSchema.shape.query.extend({
+        level: z
+            .enum(COURSE_LEVELS, {
+                error: `Cấp độ không hợp lệ, chỉ chấp nhận: ${COURSE_LEVELS.join(', ')}`,
+            })
+            .optional(),
+        status: z
+            .enum(COURSE_STATUS, {
+                error: `Trạng thái không hợp lệ, chỉ chấp nhận: ${COURSE_STATUS.join(', ')}`,
+            })
+            .optional(),
+        category_id: z.uuidv7({ error: 'Mã danh mục không hợp lệ, phải là UUIDV7' }).optional(),
+        tag_id: z.uuidv7({ error: 'Mã tag không hợp lệ, phải là UUIDV7' }).optional(),
+        q: z.string().trim().max(255).optional(),
+    }),
+})
+
 export type CreateCourseRequest = TypedRequest<z.infer<typeof createCourseSchema>['body']>
 export type GetCoursesRequest = TypedRequest<any, any, z.infer<typeof getCoursesSchema>['query']>
+export type GetAdminCoursesRequest = TypedRequest<any, any, z.infer<typeof getAdminCoursesSchema>['query']>
 export type GetCourseByIdRequest = TypedRequest<any, z.infer<typeof getCourseBySlugSchema>['params']>
 export type RegisterCourseRequest = TypedRequest<any, z.infer<typeof registerCourseSchema>['params']>

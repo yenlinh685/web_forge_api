@@ -7,6 +7,7 @@ import verifyToken from '~/app/middlewares/verifyToken'
 import { createChapterSchema } from '~/app/validators/api/chapterSchema'
 import {
     createCourseSchema,
+    getAdminCoursesSchema,
     getCourseBySlugSchema,
     getCoursesSchema,
     registerCourseSchema,
@@ -15,6 +16,7 @@ import {
 const router = express.Router()
 
 router.get('/', validate(getCoursesSchema), CourseController.getCourses)
+router.get('/admin', verifyToken, VerifyAdmin, validate(getAdminCoursesSchema), CourseController.getAdminCourses)
 router.post('/', verifyToken, VerifyAdmin, validate(createCourseSchema), CourseController.createCourse)
 router.get('/categories', CourseController.getCategories)
 router.get('/tags', CourseController.getAllTags)
