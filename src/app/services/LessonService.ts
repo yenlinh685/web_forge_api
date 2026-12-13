@@ -1,4 +1,4 @@
-import { Op } from 'sequelize'
+import { Op, Transaction } from 'sequelize'
 import { z } from 'zod'
 
 import { BadRequestError, ConflictError, ForBiddenError, NotFoundError, UnauthorizedError } from '../errors/errors'
@@ -20,19 +20,184 @@ import S3Service from './S3Service'
 import { sequelize } from '~/config/database'
 import handleServiceError from '~/utils/handleServiceError'
 
+const extractYoutubeVideoId = (input: string): string => {
+    const trimmed = input.trim()
+    if (!trimmed) return ''
+
+    try {
+        if (/^https?:\/\//i.test(trimmed)) {
+            const url = new URL(trimmed)
+            if (url.hostname.includes('youtu.be')) {
+                return url.pathname.replace(/^\/+/, '').split('/')[0] || trimmed
+            }
+            const vParam = url.searchParams.get('v')
+            if (vParam) return vParam
+
+            const embedMatch = url.pathname.match(/\/(?:embed|shorts|live)\/([^/?#]+)/)
+            if (embedMatch?.[1]) return embedMatch[1]
+        }
+    } catch {
+        // Fallback to raw ID if not a valid URL
+    }
+
+    return trimmed
+}
+
+type LessonPayloadBody = z.infer<typeof createLessonSchema>['body']
+
 class LessonService {
+    private syncLessonDetail = async ({
+        lessonId,
+        currentUserId,
+        data,
+        transaction,
+        existingThumbnailPath,
+    }: {
+        lessonId: string
+        currentUserId: string
+        data: LessonPayloadBody
+        transaction: Transaction
+        existingThumbnailPath?: string | null
+    }) => {
+        switch (data.type) {
+            case 'VIDEO': {
+                const { video_path, duration, upload_id, video_provider } = data.detail
+                const isYoutube = video_provider === 'YOUTUBE'
+                const youtubeId = isYoutube ? extractYoutubeVideoId(video_path) : null
+
+                if (isYoutube && !youtubeId) {
+                    throw new BadRequestError({ message: 'Đường dẫn hoặc ID video YouTube không hợp lệ' })
+                }
+
+                let thumbnailPath = existingThumbnailPath || null
+                if (upload_id) {
+                    thumbnailPath = await S3Service.verifyUploadId({
+                        uploadId: upload_id,
+                        currentUserId,
+                        folder: 'lessons',
+                    })
+                } else if (!thumbnailPath && isYoutube && youtubeId) {
+                    thumbnailPath = `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`
+                }
+
+                if (!thumbnailPath) {
+                    throw new BadRequestError({ message: 'Vui lòng tải lên ảnh bìa cho video' })
+                }
+
+                const existingVideo = await LessonVideo.findOne({
+                    where: { lesson_id: lessonId },
+                    transaction,
+                })
+
+                const payload = {
+                    thumbnail_path: thumbnailPath,
+                    lesson_id: lessonId,
+                    video_path: isYoutube ? youtubeId! : video_path,
+                    video_id: youtubeId,
+                    duration,
+                    video_provider,
+                }
+
+                if (existingVideo) {
+                    await existingVideo.update(payload, { transaction })
+                } else {
+                    await LessonVideo.create(payload, { transaction })
+                }
+                break
+            }
+            case 'CODING': {
+                const { files, hints, test_cases } = data.detail
+
+                let codingDetail = await LessonCoding.findOne({
+                    where: { lesson_id: lessonId },
+                    transaction,
+                })
+
+                if (codingDetail) {
+                    await codingDetail.update({ hints: hints ?? null }, { transaction })
+                    const codingId = codingDetail.get('id')
+                    await Promise.all([
+                        LessonCodingFile.destroy({ where: { coding_id: codingId }, transaction }),
+                        TestCase.destroy({ where: { lesson_coding_id: codingId }, transaction }),
+                    ])
+                } else {
+                    codingDetail = await LessonCoding.create(
+                        {
+                            lesson_id: lessonId,
+                            hints: hints ?? null,
+                        },
+                        { transaction },
+                    )
+                }
+
+                const codingId = codingDetail.get('id')
+                if (codingId) {
+                    await LessonCodingFile.bulkCreate(
+                        files.map((file) => ({
+                            coding_id: codingId,
+                            file_name: file.file_name,
+                            code: file.code || '',
+                            read_only: file.read_only || false,
+                        })),
+                        { transaction },
+                    )
+
+                    if (test_cases && test_cases.length > 0) {
+                        await TestCase.bulkCreate(
+                            test_cases.map((testCase) => ({
+                                assertion: testCase.assertion,
+                                name: testCase.name ?? null,
+                                lesson_coding_id: codingId,
+                            })),
+                            { transaction },
+                        )
+                    }
+                }
+                break
+            }
+            case 'QUESTION': {
+                const { options } = data.detail
+                const correctCount = options.filter((opt) => opt.is_correct).length
+
+                if (correctCount !== 1) {
+                    throw new BadRequestError({ message: 'Phải có duy nhất 1 đáp án đúng' })
+                }
+
+                await LessonQuestion.destroy({
+                    where: { lesson_id: lessonId },
+                    transaction,
+                })
+
+                await LessonQuestion.bulkCreate(
+                    options.map((opt) => ({
+                        lesson_id: lessonId,
+                        option: opt.option,
+                        is_correct: opt.is_correct,
+                        explanation: opt.explanation || null,
+                    })),
+                    { transaction },
+                )
+                break
+            }
+            default:
+                break
+        }
+    }
+
     createLesson = async (
         data: {
             course_id: string
             chapter_id: string
             currentUserId: string
-        } & z.infer<typeof createLessonSchema>['body'],
+        } & LessonPayloadBody,
     ) => {
         try {
             const { type, content, title, course_id, chapter_id, currentUserId } = data
+            const normalizedTitle = title.trim()
+
             // validate course_id and chapter_id
             const [hasCourse, hasChapter] = await Promise.all([
-                Course.findByPk(course_id),
+                Course.unscoped().findByPk(course_id),
                 Chapter.findOne({
                     where: {
                         id: chapter_id,
@@ -49,10 +214,10 @@ class LessonService {
                 throw new NotFoundError({ message: 'Chương không tồn tại' })
             }
 
-            //validate title
+            // validate title
             const hasTitle = await Lesson.findOne({
                 where: {
-                    title,
+                    title: normalizedTitle,
                     chapter_id,
                 },
             })
@@ -61,128 +226,211 @@ class LessonService {
                 throw new ConflictError({ message: 'Bài học đã tồn tại' })
             }
 
-            //get last lesson to get order
+            // get last lesson to get order
             const lastLesson = await Lesson.findOne({
                 where: { chapter_id },
                 order: [['order', 'DESC']],
                 attributes: ['order'],
             })
 
-            const lesson = await sequelize.transaction(async (t) => {
-                // crete lesson
+            const createdLesson = await sequelize.transaction(async (t) => {
                 const lesson = await Lesson.create(
                     {
                         type,
                         content,
-                        title,
+                        title: normalizedTitle,
                         chapter_id,
                         order: (lastLesson?.get('order') || 0) + 10,
                         uploaded_by: currentUserId,
                     },
-                    {
-                        transaction: t,
-                    },
+                    { transaction: t },
                 )
 
-                switch (type) {
-                    case 'VIDEO':
-                        {
-                            const { video_path, duration, upload_id, video_provider } = data.detail
-
-                            const objectKey = await S3Service.verifyUploadId({
-                                uploadId: upload_id,
-                                currentUserId,
-                                folder: 'lessons',
-                            })
-
-                            await LessonVideo.create(
-                                {
-                                    thumbnail_path: objectKey,
-                                    lesson_id: lesson.id,
-                                    video_path,
-                                    duration,
-                                    video_provider,
-                                },
-                                {
-                                    transaction: t,
-                                },
-                            )
-                        }
-
-                        break
-                    case 'CODING':
-                        {
-                            const { files, hints, test_cases } = data.detail
-
-                            const codingDetail = await LessonCoding.create(
-                                {
-                                    lesson_id: lesson.id,
-                                    hints,
-                                },
-                                {
-                                    transaction: t,
-                                },
-                            )
-
-                            const codingId = codingDetail.get('id')
-
-                            if (codingId) {
-                                const bulkData = files.map((file) => ({
-                                    coding_id: codingId,
-                                    file_name: file.file_name,
-                                    code: file.code || '',
-                                    read_only: file.read_only || false,
-                                }))
-
-                                await LessonCodingFile.bulkCreate(bulkData, {
-                                    transaction: t,
-                                })
-
-                                if (test_cases) {
-                                    const testCaseData = test_cases.map((testCase) => ({
-                                        assertion: testCase.assertion,
-                                        name: testCase.name,
-                                        lesson_coding_id: codingId,
-                                    }))
-
-                                    await TestCase.bulkCreate(testCaseData, {
-                                        transaction: t,
-                                    })
-                                }
-                            }
-                        }
-                        break
-                    case 'QUESTION':
-                        {
-                            const { options } = data.detail
-
-                            const bulkData = options.map((opt) => ({
-                                lesson_id: lesson.id,
-                                option: opt.option,
-                                is_correct: opt.is_correct,
-                                explanation: opt.explanation || null,
-                            }))
-
-                            // check only one option is correct
-                            const isOnlyOneOptionCorrect = bulkData.filter((opt) => opt.is_correct).length === 1
-
-                            if (!isOnlyOneOptionCorrect) {
-                                throw new BadRequestError({ message: 'Phải có duy nhất 1 đáp án đúng' })
-                            }
-
-                            await LessonQuestion.bulkCreate(bulkData, {
-                                transaction: t,
-                            })
-                        }
-                        break
-                    default:
-                        break
-                }
+                await this.syncLessonDetail({
+                    lessonId: lesson.id,
+                    currentUserId,
+                    data,
+                    transaction: t,
+                })
 
                 return lesson
             })
 
+            return await this.getAdminLessonDetail(createdLesson.id)
+        } catch (error) {
+            return handleServiceError(error)
+        }
+    }
+
+    getAdminLessonDetail = async (lessonId: string) => {
+        try {
+            const lesson = await Lesson.findByPk(lessonId, {
+                include: [
+                    {
+                        model: LessonVideo,
+                        as: 'video',
+                    },
+                    {
+                        model: LessonCoding,
+                        as: 'coding',
+                        include: [
+                            {
+                                model: LessonCodingFile,
+                                as: 'files',
+                            },
+                            {
+                                model: TestCase,
+                                as: 'test_cases',
+                            },
+                        ],
+                    },
+                    {
+                        model: LessonQuestion,
+                        as: 'answers',
+                    },
+                ],
+            })
+
+            if (!lesson) {
+                throw new NotFoundError({ message: 'Không tìm thấy bài học' })
+            }
+
             return lesson
+        } catch (error) {
+            return handleServiceError(error)
+        }
+    }
+
+    updateLesson = async ({
+        lessonId,
+        currentUserId,
+        data,
+    }: {
+        lessonId: string
+        currentUserId: string
+        data: LessonPayloadBody
+    }) => {
+        try {
+            const existingLesson = await Lesson.findByPk(lessonId, {
+                include: [
+                    {
+                        model: LessonVideo,
+                        as: 'video',
+                    },
+                ],
+            })
+
+            if (!existingLesson) {
+                throw new NotFoundError({ message: 'Không tìm thấy bài học' })
+            }
+
+            const normalizedTitle = data.title.trim()
+            const duplicate = await Lesson.findOne({
+                where: {
+                    chapter_id: existingLesson.chapter_id,
+                    title: normalizedTitle,
+                    id: { [Op.ne]: lessonId },
+                },
+                attributes: ['id'],
+            })
+
+            if (duplicate) {
+                throw new ConflictError({ message: 'Tên bài học đã tồn tại trong chương này' })
+            }
+
+            const existingThumbnailPath = existingLesson.video?.getDataValue('thumbnail_path') ?? null
+
+            await sequelize.transaction(async (t) => {
+                if (existingLesson.type !== data.type) {
+                    await Promise.all([
+                        LessonVideo.destroy({ where: { lesson_id: lessonId }, transaction: t }),
+                        LessonCoding.destroy({ where: { lesson_id: lessonId }, transaction: t }),
+                        LessonQuestion.destroy({ where: { lesson_id: lessonId }, transaction: t }),
+                    ])
+                }
+
+                await existingLesson.update(
+                    {
+                        title: normalizedTitle,
+                        content: data.content,
+                        type: data.type,
+                    },
+                    { transaction: t },
+                )
+
+                await this.syncLessonDetail({
+                    lessonId,
+                    currentUserId,
+                    data,
+                    transaction: t,
+                    existingThumbnailPath: existingLesson.type === data.type ? existingThumbnailPath : null,
+                })
+            })
+
+            return await this.getAdminLessonDetail(lessonId)
+        } catch (error) {
+            return handleServiceError(error)
+        }
+    }
+
+    deleteLesson = async (lessonId: string) => {
+        try {
+            const lesson = await Lesson.findByPk(lessonId)
+            if (!lesson) {
+                throw new NotFoundError({ message: 'Không tìm thấy bài học' })
+            }
+
+            await lesson.destroy()
+            return { id: lessonId }
+        } catch (error) {
+            return handleServiceError(error)
+        }
+    }
+
+    reorderLessons = async ({
+        course_id,
+        chapter_id,
+        ordered_ids,
+    }: {
+        course_id: string
+        chapter_id: string
+        ordered_ids: string[]
+    }) => {
+        try {
+            const chapter = await Chapter.findOne({
+                where: { id: chapter_id, course_id },
+                attributes: ['id'],
+            })
+
+            if (!chapter) {
+                throw new NotFoundError({ message: 'Chương không tồn tại trong khóa học này' })
+            }
+
+            const lessons = await Lesson.findAll({
+                where: { chapter_id },
+                attributes: ['id'],
+            })
+
+            const lessonIds = new Set(lessons.map((l) => l.id))
+            if (ordered_ids.length !== lessonIds.size || ordered_ids.some((id) => !lessonIds.has(id))) {
+                throw new BadRequestError({ message: 'Danh sách ID bài học không khớp với chương' })
+            }
+
+            await sequelize.transaction(async (t) => {
+                await Promise.all(
+                    ordered_ids.map((id, index) =>
+                        Lesson.update(
+                            { order: (index + 1) * 10 },
+                            {
+                                where: { id, chapter_id },
+                                transaction: t,
+                            },
+                        ),
+                    ),
+                )
+            })
+
+            return { course_id, chapter_id, ordered_ids }
         } catch (error) {
             return handleServiceError(error)
         }

@@ -3,29 +3,31 @@ import { z } from 'zod'
 import { TypedRequest } from '../types/request.type'
 
 const videoSchema = z.object({
-    video_path: z.string(), // if provider is youtube, video path is video id on youtube, if provider is upload, video path is s3 object key
+    video_path: z.string().trim().min(1, { message: 'Vui lòng nhập URL hoặc ID video' }),
     video_provider: z.enum(['YOUTUBE', 'UPLOAD']),
     duration: z.coerce
         .number({ error: 'Thời lượng phải là số' })
-        .positive({ error: 'Thời lượng video phải là số dương' })
-        .min(0, { message: 'Vui lòng nhập thời lượng video' }),
-    upload_id: z.uuidv4('upload id phải là uuidv4 hợp lệ'), // required for thumbnail or if video_provider is UPLOAD
+        .int({ message: 'Thời lượng phải là số nguyên (giây)' })
+        .min(0, { message: 'Thời lượng video phải lớn hơn hoặc bằng 0' }),
+    upload_id: z.uuidv4('upload id phải là uuidv4 hợp lệ').optional().nullable(),
 })
 
 const codingSchema = z.object({
     test_cases: z
         .array(
             z.object({
-                name: z.string().optional(),
-                assertion: z.string({ message: 'Vui lòng nhập logic của assertion' }),
+                name: z.string().trim().optional().nullable(),
+                assertion: z.string({ message: 'Vui lòng nhập logic của assertion' }).min(1, {
+                    message: 'Assertion không được để trống',
+                }),
             }),
         )
         .optional(),
-    hints: z.string({ message: 'Vui lòng nhập chuỗi gợi ý' }).optional(),
+    hints: z.string({ message: 'Vui lòng nhập chuỗi gợi ý' }).optional().nullable(),
     files: z
         .array(
             z.object({
-                file_name: z.string().min(1),
+                file_name: z.string().trim().min(1, { message: 'Tên file không được để trống' }),
                 code: z.string().optional(),
                 read_only: z.boolean().optional(),
             }),
@@ -37,7 +39,7 @@ const questionSchema = z.object({
     options: z
         .array(
             z.object({
-                option: z.string().min(1, { message: 'Nội dung lựa chọn không được để trống' }),
+                option: z.string().trim().min(1, { message: 'Nội dung lựa chọn không được để trống' }),
                 is_correct: z.boolean(),
                 explanation: z.string().optional().nullable(),
             }),
@@ -45,36 +47,69 @@ const questionSchema = z.object({
         .min(2, { message: 'Phải có ít nhất 2 lựa chọn' }),
 })
 
+const lessonBodyUnion = z.discriminatedUnion('type', [
+    z.object({
+        type: z.literal('VIDEO'),
+        title: z.string().trim().min(1, { message: 'Tiêu đề không được để trống' }).max(255),
+        content: z.string().trim().min(1, { message: 'Nội dung không được để trống' }),
+        detail: videoSchema,
+    }),
+    z.object({
+        type: z.literal('CODING'),
+        title: z.string().trim().min(1, { message: 'Tiêu đề không được để trống' }).max(255),
+        content: z.string().trim().min(1, { message: 'Nội dung không được để trống' }),
+        detail: codingSchema,
+    }),
+    z.object({
+        type: z.literal('QUESTION'),
+        title: z.string().trim().min(1, { message: 'Tiêu đề không được để trống' }).max(255),
+        content: z.string().trim().min(1, { message: 'Nội dung không được để trống' }),
+        detail: questionSchema,
+    }),
+    z.object({
+        type: z.literal('DOCUMENT'),
+        title: z.string().trim().min(1, { message: 'Tiêu đề không được để trống' }).max(255),
+        content: z.string().trim().min(1, { message: 'Nội dung không được để trống' }),
+    }),
+])
+
 export const createLessonSchema = z.object({
     query: z.object({
         course_id: z.uuidv7('course id phải là uuidv7 hợp lệ'),
         chapter_id: z.uuidv7('chapter id phải là uuidv7 hợp lệ'),
     }),
-    body: z.discriminatedUnion('type', [
-        z.object({
-            type: z.literal('VIDEO'),
-            title: z.string().min(1, { message: 'Tiêu đề không được để trống' }),
-            content: z.string().min(1, { message: 'Nội dung không được để trống' }),
-            detail: videoSchema,
+    body: lessonBodyUnion,
+})
+
+export const updateLessonSchema = z.object({
+    params: z.object({
+        lesson_id: z.uuidv7('lesson id phải là uuidv7 hợp lệ'),
+    }),
+    body: lessonBodyUnion,
+})
+
+export const deleteLessonSchema = z.object({
+    params: z.object({
+        lesson_id: z.uuidv7('lesson id phải là uuidv7 hợp lệ'),
+    }),
+})
+
+export const getAdminLessonDetailSchema = z.object({
+    params: z.object({
+        lesson_id: z.uuidv7('lesson id phải là uuidv7 hợp lệ'),
+    }),
+})
+
+export const reorderLessonsSchema = z.object({
+    params: z.object({
+        course_id: z.uuidv7('course id phải là uuidv7 hợp lệ'),
+        chapter_id: z.uuidv7('chapter id phải là uuidv7 hợp lệ'),
+    }),
+    body: z.object({
+        ordered_ids: z.array(z.uuidv7('lesson id phải là uuidv7 hợp lệ')).min(1, {
+            message: 'Danh sách sắp xếp bài học không được để trống',
         }),
-        z.object({
-            type: z.literal('CODING'),
-            title: z.string().min(1, { message: 'Tiêu đề không được để trống' }),
-            content: z.string().min(1, { message: 'Nội dung không được để trống' }),
-            detail: codingSchema,
-        }),
-        z.object({
-            type: z.literal('QUESTION'),
-            title: z.string().min(1, { message: 'Tiêu đề không được để trống' }),
-            content: z.string().min(1, { message: 'Nội dung không được để trống' }),
-            detail: questionSchema,
-        }),
-        z.object({
-            type: z.literal('DOCUMENT'),
-            title: z.string().min(1, { message: 'Tiêu đề không được để trống' }),
-            content: z.string().min(1, { message: 'Nội dung không được để trống' }),
-        }),
-    ]),
+    }),
 })
 
 export const getLessonByIdSchema = z.object({
@@ -105,7 +140,21 @@ export const passLessonSchema = z.object({
     }),
 })
 
-export type CreateLessonRequest = TypedRequest<z.infer<typeof createLessonSchema>['body']>
+export type CreateLessonRequest = TypedRequest<
+    z.infer<typeof createLessonSchema>['body'],
+    any,
+    z.infer<typeof createLessonSchema>['query']
+>
+export type UpdateLessonRequest = TypedRequest<
+    z.infer<typeof updateLessonSchema>['body'],
+    z.infer<typeof updateLessonSchema>['params']
+>
+export type DeleteLessonRequest = TypedRequest<any, z.infer<typeof deleteLessonSchema>['params']>
+export type GetAdminLessonDetailRequest = TypedRequest<any, z.infer<typeof getAdminLessonDetailSchema>['params']>
+export type ReorderLessonsRequest = TypedRequest<
+    z.infer<typeof reorderLessonsSchema>['body'],
+    z.infer<typeof reorderLessonsSchema>['params']
+>
 export type GetLessonByIdRequest = TypedRequest<any, z.infer<typeof getLessonByIdSchema>['params']>
 export type SaveLessonCodeRequest = TypedRequest<
     z.infer<typeof saveLessonCodeSchema>['body'],
