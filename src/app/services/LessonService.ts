@@ -613,12 +613,24 @@ class LessonService {
             })
 
             if (!userLessonProgress) {
-                const firstLesson = await Lesson.findOne({
-                    order: [['id', 'ASC']],
+                const targetChapter = await Chapter.findOne({
+                    include: [
+                        {
+                            model: Lesson,
+                            as: 'lessons',
+                            where: { id: lessonId },
+                            attributes: ['id'],
+                        },
+                    ],
+                    attributes: ['course_id'],
                 })
 
-                // if this lesson is the first lesson of the course, auto create user lesson progress
-                if (firstLesson?.getDataValue('id') === lessonId) {
+                const courseId = targetChapter?.getDataValue('course_id')
+                const orderedLessons = courseId ? await this.getOrderedLessonsInCourse(courseId) : []
+                const firstLessonId = orderedLessons[0]?.id
+
+                // if this lesson is the first lesson of this course, auto create user lesson progress
+                if (firstLessonId === lessonId) {
                     await UserLessonProgress.create({
                         user_id: currentUserId,
                         lesson_id: lessonId,
@@ -774,6 +786,28 @@ class LessonService {
         }
     }
 
+    private getOrderedLessonsInCourse = async (courseId: string) => {
+        const chapters = await Chapter.findAll({
+            where: { course_id: courseId },
+            include: [
+                {
+                    model: Lesson,
+                    as: 'lessons',
+                    attributes: ['id', 'order', 'created_at'],
+                },
+            ],
+            order: [
+                ['order', 'ASC'],
+                ['created_at', 'ASC'],
+                [{ model: Lesson, as: 'lessons' }, 'order', 'ASC'],
+                [{ model: Lesson, as: 'lessons' }, 'created_at', 'ASC'],
+                [{ model: Lesson, as: 'lessons' }, 'id', 'ASC'],
+            ],
+        })
+
+        return chapters.flatMap((chapter) => chapter.getDataValue('lessons') ?? [])
+    }
+
     getPrevAndNextLesson = async (lesson_id: string) => {
         const lesson = await Lesson.findByPk(lesson_id, {
             attributes: ['id'],
@@ -791,44 +825,19 @@ class LessonService {
         }
 
         const courseId = lesson.getDataValue('chapter')?.getDataValue('course_id')
+        if (!courseId) {
+            return { prevLesson: null, nextLesson: null }
+        }
 
-        // Get prev lesson and next lesson
-        const [prevLesson, nextLesson] = await Promise.all([
-            Lesson.findOne({
-                where: {
-                    id: {
-                        [Op.lt]: lesson_id,
-                    },
-                },
-                include: [
-                    {
-                        model: Chapter,
-                        as: 'chapter',
-                        where: {
-                            course_id: courseId,
-                        },
-                        attributes: ['id'],
-                    },
-                ],
-            }),
-            Lesson.findOne({
-                where: {
-                    id: {
-                        [Op.gt]: lesson_id,
-                    },
-                },
-                include: [
-                    {
-                        model: Chapter,
-                        as: 'chapter',
-                        where: {
-                            course_id: courseId,
-                        },
-                        attributes: ['id'],
-                    },
-                ],
-            }),
-        ])
+        const orderedLessons = await this.getOrderedLessonsInCourse(courseId)
+        const currentIndex = orderedLessons.findIndex((item) => item.getDataValue('id') === lesson_id)
+
+        if (currentIndex === -1) {
+            return { prevLesson: null, nextLesson: null }
+        }
+
+        const prevLesson = currentIndex > 0 ? orderedLessons[currentIndex - 1] : null
+        const nextLesson = currentIndex < orderedLessons.length - 1 ? orderedLessons[currentIndex + 1] : null
 
         return { prevLesson, nextLesson }
     }
@@ -850,12 +859,12 @@ class LessonService {
                     },
                 })
 
-                if (!prevLessonProgress) {
+                if (!prevLessonProgress || prevLessonProgress.getDataValue('status') !== 'COMPLETED') {
                     throw new ForBiddenError({ message: 'Bạn chưa hoàn thành bài học trước' })
                 }
             }
 
-            // check if lesson is already completed
+            // check current lesson progress
             const lessonProgress = await UserLessonProgress.findOne({
                 where: {
                     user_id: currentUserId,
@@ -863,37 +872,35 @@ class LessonService {
                 },
             })
 
-            if (lessonProgress && lessonProgress.getDataValue('status') === 'COMPLETED') {
-                throw new BadRequestError({ message: 'Bạn đã hoàn thành bài học này rồi.' })
-            }
-
             const lessonProgressData = await sequelize.transaction(async (t) => {
-                let lessonProgressData = null
+                let lessonProgressData = lessonProgress
 
-                if (lessonProgress?.getDataValue('status') === 'IN_PROGRESS') {
-                    lessonProgressData = await UserLessonProgress.update(
-                        {
-                            status: 'COMPLETED',
-                            completed_at: new Date(),
-                        },
-                        {
-                            where: {
+                if (lessonProgress?.getDataValue('status') !== 'COMPLETED') {
+                    if (lessonProgress?.getDataValue('status') === 'IN_PROGRESS') {
+                        await UserLessonProgress.update(
+                            {
+                                status: 'COMPLETED',
+                                completed_at: new Date(),
+                            },
+                            {
+                                where: {
+                                    user_id: currentUserId,
+                                    lesson_id: lessonId,
+                                },
+                                transaction: t,
+                            },
+                        )
+                    } else {
+                        lessonProgressData = await UserLessonProgress.create(
+                            {
                                 user_id: currentUserId,
                                 lesson_id: lessonId,
+                                status: 'COMPLETED',
+                                completed_at: new Date(),
                             },
-                            transaction: t,
-                        },
-                    )
-                } else {
-                    lessonProgressData = await UserLessonProgress.create(
-                        {
-                            user_id: currentUserId,
-                            lesson_id: lessonId,
-                            status: 'COMPLETED',
-                            completed_at: new Date(),
-                        },
-                        { transaction: t },
-                    )
+                            { transaction: t },
+                        )
+                    }
                 }
 
                 // update next lesson status to IN_PROGRESS
@@ -903,6 +910,7 @@ class LessonService {
                             user_id: currentUserId,
                             lesson_id: nextLesson.get('id'),
                         },
+                        transaction: t,
                     })
 
                     if (!nextLessonProgress) {
