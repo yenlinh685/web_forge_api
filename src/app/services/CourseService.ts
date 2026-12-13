@@ -8,7 +8,11 @@ import {
     Course,
     CourseCategory,
     CourseTag,
+    LessonCoding,
+    LessonCodingFile,
+    LessonQuestion,
     LessonVideo,
+    TestCase,
     User,
     UserCourse,
     UserLessonProgress,
@@ -407,14 +411,16 @@ class CourseService {
 
     createChapter = async ({ title, course_id }: { title: string; course_id: string }) => {
         try {
+            const normalizedTitle = title.trim()
+
             const [hasChapter, hasCourse] = await Promise.all([
                 Chapter.findOne({
                     where: {
-                        title,
+                        title: normalizedTitle,
                         course_id,
                     },
                 }),
-                Course.findByPk(course_id),
+                Course.unscoped().findByPk(course_id),
             ])
 
             if (!hasCourse) {
@@ -432,12 +438,183 @@ class CourseService {
             })
 
             const chapter = await Chapter.create({
-                title,
+                title: normalizedTitle,
                 course_id,
                 order: (lastChapter?.get('order') || 0) + 10,
             })
 
             return chapter
+        } catch (error) {
+            return handleServiceError(error)
+        }
+    }
+
+    updateChapter = async ({
+        course_id,
+        chapter_id,
+        title,
+    }: {
+        course_id: string
+        chapter_id: string
+        title: string
+    }) => {
+        try {
+            const normalizedTitle = title.trim()
+            const chapter = await Chapter.findOne({
+                where: { id: chapter_id, course_id },
+            })
+
+            if (!chapter) {
+                throw new NotFoundError({ message: 'Chương không tồn tại' })
+            }
+
+            const duplicate = await Chapter.findOne({
+                where: {
+                    course_id,
+                    title: normalizedTitle,
+                    id: { [Op.ne]: chapter_id },
+                },
+                attributes: ['id'],
+            })
+
+            if (duplicate) {
+                throw new ConflictError({ message: 'Tên chương đã tồn tại trong khóa học này' })
+            }
+
+            await chapter.update({ title: normalizedTitle })
+            return chapter
+        } catch (error) {
+            return handleServiceError(error)
+        }
+    }
+
+    deleteChapter = async ({ course_id, chapter_id }: { course_id: string; chapter_id: string }) => {
+        try {
+            const chapter = await Chapter.findOne({
+                where: { id: chapter_id, course_id },
+            })
+
+            if (!chapter) {
+                throw new NotFoundError({ message: 'Chương không tồn tại' })
+            }
+
+            await chapter.destroy()
+            return { id: chapter_id, course_id }
+        } catch (error) {
+            return handleServiceError(error)
+        }
+    }
+
+    reorderChapters = async ({ course_id, ordered_ids }: { course_id: string; ordered_ids: string[] }) => {
+        try {
+            const course = await Course.unscoped().findByPk(course_id, { attributes: ['id'] })
+            if (!course) {
+                throw new NotFoundError({ message: 'Khóa học không tồn tại' })
+            }
+
+            const chapters = await Chapter.findAll({
+                where: { course_id },
+                attributes: ['id'],
+            })
+
+            const chapterIds = new Set(chapters.map((c) => c.id))
+            if (ordered_ids.length !== chapterIds.size || ordered_ids.some((id) => !chapterIds.has(id))) {
+                throw new BadRequestError({ message: 'Danh sách ID chương không khớp với khóa học' })
+            }
+
+            await sequelize.transaction(async (t) => {
+                await Promise.all(
+                    ordered_ids.map((id, index) =>
+                        Chapter.update(
+                            { order: (index + 1) * 10 },
+                            {
+                                where: { id, course_id },
+                                transaction: t,
+                            },
+                        ),
+                    ),
+                )
+            })
+
+            return { course_id, ordered_ids }
+        } catch (error) {
+            return handleServiceError(error)
+        }
+    }
+
+    getAdminCourseDetail = async (courseId: string) => {
+        try {
+            const course = await Course.unscoped().findByPk(courseId, {
+                include: [
+                    {
+                        model: CourseCategory,
+                        as: 'category',
+                    },
+                    {
+                        model: CourseTag,
+                        as: 'tag',
+                    },
+                    {
+                        model: User,
+                        as: 'creator',
+                    },
+                    {
+                        model: Chapter,
+                        as: 'chapters',
+                        include: [
+                            {
+                                model: Lesson,
+                                as: 'lessons',
+                                include: [
+                                    {
+                                        model: LessonVideo,
+                                        as: 'video',
+                                    },
+                                    {
+                                        model: LessonCoding,
+                                        as: 'coding',
+                                        include: [
+                                            {
+                                                model: LessonCodingFile,
+                                                as: 'files',
+                                            },
+                                            {
+                                                model: TestCase,
+                                                as: 'test_cases',
+                                            },
+                                        ],
+                                    },
+                                    {
+                                        model: LessonQuestion,
+                                        as: 'answers',
+                                    },
+                                ],
+                            },
+                        ],
+                    },
+                ],
+                order: [
+                    [{ model: Chapter, as: 'chapters' }, 'order', 'ASC'],
+                    [{ model: Chapter, as: 'chapters' }, 'created_at', 'ASC'],
+                    [{ model: Chapter, as: 'chapters' }, { model: Lesson, as: 'lessons' }, 'order', 'ASC'],
+                    [{ model: Chapter, as: 'chapters' }, { model: Lesson, as: 'lessons' }, 'created_at', 'ASC'],
+                ],
+            })
+
+            if (!course) {
+                throw new NotFoundError({ message: 'Khóa học không tồn tại' })
+            }
+
+            const chapters = course.getDataValue('chapters')
+            chapters?.forEach((chapter) => {
+                const lessons = chapter.getDataValue('lessons')
+                const totalDurationInSeconds = lessons?.reduce((total, lesson) => {
+                    return total + (lesson.video ? lesson.video.duration || 0 : 0)
+                }, 0)
+                chapter.setDataValue('duration', totalDurationInSeconds ?? 0)
+            })
+
+            return course
         } catch (error) {
             return handleServiceError(error)
         }

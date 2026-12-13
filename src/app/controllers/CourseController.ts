@@ -4,10 +4,16 @@ import decodedToken from '../../utils/decodedToken'
 import { UnauthorizedError } from '../errors/errors'
 import { responseData, responsePagination } from '../schemas/response'
 import CourseService from '../services/CourseService'
-import { CreateChapterRequest } from '../validators/api/chapterSchema'
+import {
+    CreateChapterRequest,
+    DeleteChapterRequest,
+    ReorderChaptersRequest,
+    UpdateChapterRequest,
+} from '../validators/api/chapterSchema'
 import {
     CreateCourseRequest,
     DeleteCourseRequest,
+    GetAdminCourseDetailRequest,
     GetAdminCoursesRequest,
     GetCourseByIdRequest,
     GetCoursesRequest,
@@ -71,6 +77,17 @@ class CourseController {
                     per_page: Number(per_page),
                 }),
             )
+        } catch (error) {
+            return next(error)
+        }
+    }
+
+    // [GET] /courses/admin/:course_id
+    getAdminCourseDetail = async (req: GetAdminCourseDetailRequest, res: Response, next: NextFunction) => {
+        try {
+            const { course_id } = req.params
+            const course = await CourseService.getAdminCourseDetail(course_id)
+            res.json(responseData(course))
         } catch (error) {
             return next(error)
         }
@@ -163,13 +180,53 @@ class CourseController {
     }
 
     // [POST] /courses/:course_id/chapters
-    createChapter = async (req: CreateChapterRequest, res: Response) => {
-        const { title } = req.body
-        const { course_id } = req.params
+    createChapter = async (req: CreateChapterRequest, res: Response, next: NextFunction) => {
+        try {
+            const { title } = req.body
+            const { course_id } = req.params
 
-        const chapter = await CourseService.createChapter({ title, course_id })
+            const chapter = await CourseService.createChapter({ title, course_id })
 
-        res.status(201).json(responseData(chapter))
+            res.status(201).json(responseData(chapter))
+        } catch (error) {
+            return next(error)
+        }
+    }
+
+    // [PATCH] /courses/:course_id/chapters/:chapter_id
+    updateChapter = async (req: UpdateChapterRequest, res: Response, next: NextFunction) => {
+        try {
+            const { course_id, chapter_id } = req.params
+            const { title } = req.body
+
+            const chapter = await CourseService.updateChapter({ course_id, chapter_id, title })
+            res.json(responseData(chapter))
+        } catch (error) {
+            return next(error)
+        }
+    }
+
+    // [DELETE] /courses/:course_id/chapters/:chapter_id
+    deleteChapter = async (req: DeleteChapterRequest, res: Response, next: NextFunction) => {
+        try {
+            const { course_id, chapter_id } = req.params
+            const result = await CourseService.deleteChapter({ course_id, chapter_id })
+            res.json(responseData(result))
+        } catch (error) {
+            return next(error)
+        }
+    }
+
+    // [PATCH] /courses/:course_id/chapters/reorder
+    reorderChapters = async (req: ReorderChaptersRequest, res: Response, next: NextFunction) => {
+        try {
+            const { course_id } = req.params
+            const { ordered_ids } = req.body
+            const result = await CourseService.reorderChapters({ course_id, ordered_ids })
+            res.json(responseData(result))
+        } catch (error) {
+            return next(error)
+        }
     }
 
     // [GET] /courses/:course_id
