@@ -24,6 +24,7 @@ import {
     deleteLessonSchema,
     getAdminLessonDetailSchema,
     getLessonByIdSchema,
+    getYoutubeMetadataSchema,
     passLessonSchema,
     saveLessonCodeSchema,
     updateLessonSchema,
@@ -32,6 +33,13 @@ import {
 const router = express.Router()
 
 router.post('/', verifyToken, VerifyAdmin, validate(createLessonSchema), LessonController.createLesson)
+router.get(
+    '/admin/youtube-metadata',
+    verifyToken,
+    VerifyAdmin,
+    validate(getYoutubeMetadataSchema),
+    LessonController.getYoutubeMetadata,
+)
 router.get(
     '/admin/:lesson_id',
     verifyToken,

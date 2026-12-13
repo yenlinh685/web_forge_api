@@ -8,6 +8,7 @@ import {
     DeleteLessonRequest,
     GetAdminLessonDetailRequest,
     GetLessonByIdRequest,
+    GetYoutubeMetadataRequest,
     PassLessonRequest,
     ReorderLessonsRequest,
     SaveLessonCodeRequest,
@@ -33,6 +34,17 @@ class LessonController {
             })
 
             res.status(201).json(responseData(lesson))
+        } catch (error) {
+            return next(error)
+        }
+    }
+
+    // [GET] /lessons/admin/youtube-metadata?url=...
+    getYoutubeMetadata = async (req: GetYoutubeMetadataRequest, res: Response, next: NextFunction) => {
+        try {
+            const { url } = req.query
+            const metadata = await LessonService.getYoutubeMetadata(url)
+            res.json(responseData(metadata))
         } catch (error) {
             return next(error)
         }

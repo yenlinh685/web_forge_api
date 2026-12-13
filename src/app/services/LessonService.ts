@@ -20,6 +20,19 @@ import S3Service from './S3Service'
 import { sequelize } from '~/config/database'
 import handleServiceError from '~/utils/handleServiceError'
 
+const YOUTUBE_ID_REGEX = /^[a-zA-Z0-9_-]{11}$/
+
+const isYoutubePlaylistOnlyUrl = (input: string): boolean => {
+    try {
+        const url = new URL(input.trim())
+        if (!url.hostname.includes('youtube.com') && !url.hostname.includes('youtu.be')) return false
+        const hasV = Boolean(url.searchParams.get('v'))
+        return !hasV && (url.pathname.startsWith('/playlist') || url.searchParams.has('list'))
+    } catch {
+        return false
+    }
+}
+
 const extractYoutubeVideoId = (input: string): string => {
     const trimmed = input.trim()
     if (!trimmed) return ''
@@ -28,24 +41,147 @@ const extractYoutubeVideoId = (input: string): string => {
         if (/^https?:\/\//i.test(trimmed)) {
             const url = new URL(trimmed)
             if (url.hostname.includes('youtu.be')) {
-                return url.pathname.replace(/^\/+/, '').split('/')[0] || trimmed
+                const candidate = url.pathname.replace(/^\/+/, '').split('/')[0] || ''
+                return YOUTUBE_ID_REGEX.test(candidate) ? candidate : ''
             }
-            const vParam = url.searchParams.get('v')
-            if (vParam) return vParam
+            if (url.hostname.includes('youtube.com') || url.hostname.includes('youtube-nocookie.com')) {
+                const vParam = url.searchParams.get('v')
+                if (vParam && YOUTUBE_ID_REGEX.test(vParam)) return vParam
 
-            const embedMatch = url.pathname.match(/\/(?:embed|shorts|live)\/([^/?#]+)/)
-            if (embedMatch?.[1]) return embedMatch[1]
+                const embedMatch = url.pathname.match(/\/(?:embed|shorts|live|v)\/([^/?#]+)/)
+                if (embedMatch?.[1] && YOUTUBE_ID_REGEX.test(embedMatch[1])) return embedMatch[1]
+            }
+            return ''
         }
     } catch {
-        // Fallback to raw ID if not a valid URL
+        return ''
     }
 
-    return trimmed
+    return YOUTUBE_ID_REGEX.test(trimmed) ? trimmed : ''
+}
+
+const parseIso8601Duration = (iso?: string): number | null => {
+    if (!iso) return null
+    const match = iso.match(/^P(?:(\d+)D)?T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/i)
+    if (!match) return null
+
+    const days = Number(match[1] || 0)
+    const hours = Number(match[2] || 0)
+    const minutes = Number(match[3] || 0)
+    const seconds = Number(match[4] || 0)
+
+    return days * 86400 + hours * 3600 + minutes * 60 + seconds
+}
+
+const isAllowedYoutubeThumbUrl = (url?: string | null): url is string => {
+    if (!url) return false
+    try {
+        const parsed = new URL(url)
+        return (
+            parsed.protocol === 'https:' && (parsed.hostname === 'i.ytimg.com' || parsed.hostname === 'img.youtube.com')
+        )
+    } catch {
+        return false
+    }
 }
 
 type LessonPayloadBody = z.infer<typeof createLessonSchema>['body']
 
 class LessonService {
+    getYoutubeMetadata = async (input: string) => {
+        try {
+            const videoId = extractYoutubeVideoId(input)
+            if (!videoId) {
+                if (isYoutubePlaylistOnlyUrl(input)) {
+                    throw new BadRequestError({
+                        message:
+                            'Đây là link Playlist YouTube (không có ID video đơn lẻ). Vui lòng mở 1 video cụ thể rồi copy link dạng youtube.com/watch?v=... hoặc youtu.be/...',
+                    })
+                }
+                throw new BadRequestError({ message: 'Link hoặc Video ID YouTube không hợp lệ' })
+            }
+
+            const apiKey = process.env.YOUTUBE_API_KEY?.trim()
+            let apiWarning: string | undefined
+
+            if (apiKey) {
+                const apiUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&id=${encodeURIComponent(videoId)}&key=${encodeURIComponent(apiKey)}`
+                const response = await fetch(apiUrl)
+
+                if (response.ok) {
+                    const data = (await response.json()) as {
+                        items?: Array<{
+                            snippet?: {
+                                title?: string
+                                thumbnails?: Record<string, { url?: string }>
+                            }
+                            contentDetails?: {
+                                duration?: string
+                            }
+                        }>
+                    }
+
+                    const videoItem = data.items?.[0]
+                    if (!videoItem) {
+                        throw new NotFoundError({ message: 'Không tìm thấy video YouTube với ID này' })
+                    }
+
+                    const thumbs = videoItem.snippet?.thumbnails
+                    const thumbnailUrl =
+                        thumbs?.maxres?.url ||
+                        thumbs?.standard?.url ||
+                        thumbs?.high?.url ||
+                        thumbs?.medium?.url ||
+                        thumbs?.default?.url ||
+                        `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`
+
+                    const duration = parseIso8601Duration(videoItem.contentDetails?.duration)
+
+                    return {
+                        video_id: videoId,
+                        title: videoItem.snippet?.title ?? '',
+                        duration,
+                        thumbnail_url: thumbnailUrl,
+                        source: 'youtube_api' as const,
+                        duration_available: duration !== null,
+                    }
+                }
+
+                apiWarning = 'YOUTUBE_API_KEY không hợp lệ hoặc hết quota; tạm thời chỉ lấy được tiêu đề và thumbnail.'
+            } else {
+                apiWarning = 'Chưa cấu hình YOUTUBE_API_KEY trên server nên chưa tự lấy được thời lượng video.'
+            }
+
+            const oembedUrl = `https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${videoId}`)}&format=json`
+            const oembedRes = await fetch(oembedUrl)
+
+            if (oembedRes.status === 404 || oembedRes.status === 401 || oembedRes.status === 403) {
+                throw new NotFoundError({ message: 'Không tìm thấy video YouTube hoặc video đang ở chế độ riêng tư' })
+            }
+
+            if (!oembedRes.ok) {
+                throw new BadRequestError({ message: 'Không thể kết nối tới YouTube để lấy thông tin video' })
+            }
+
+            const oembedData = (await oembedRes.json()) as {
+                title?: string
+                thumbnail_url?: string
+            }
+
+            return {
+                video_id: videoId,
+                title: oembedData.title ?? '',
+                duration: null,
+                thumbnail_url: oembedData.thumbnail_url || `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
+                source: 'oembed' as const,
+                duration_available: false,
+                warning: apiWarning,
+            }
+        } catch (error) {
+            return handleServiceError(error)
+        }
+    }
+
     private syncLessonDetail = async ({
         lessonId,
         currentUserId,
@@ -61,11 +197,17 @@ class LessonService {
     }) => {
         switch (data.type) {
             case 'VIDEO': {
-                const { video_path, duration, upload_id, video_provider } = data.detail
+                const { video_path, duration, upload_id, video_provider, thumbnail_url } = data.detail
                 const isYoutube = video_provider === 'YOUTUBE'
                 const youtubeId = isYoutube ? extractYoutubeVideoId(video_path) : null
 
                 if (isYoutube && !youtubeId) {
+                    if (isYoutubePlaylistOnlyUrl(video_path)) {
+                        throw new BadRequestError({
+                            message:
+                                'Link Playlist YouTube không dùng cho 1 bài học đơn lẻ. Vui lòng copy link của video cụ thể (watch?v=...).',
+                        })
+                    }
                     throw new BadRequestError({ message: 'Đường dẫn hoặc ID video YouTube không hợp lệ' })
                 }
 
@@ -76,8 +218,12 @@ class LessonService {
                         currentUserId,
                         folder: 'lessons',
                     })
-                } else if (!thumbnailPath && isYoutube && youtubeId) {
-                    thumbnailPath = `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`
+                } else if (isYoutube && youtubeId) {
+                    if (isAllowedYoutubeThumbUrl(thumbnail_url)) {
+                        thumbnailPath = thumbnail_url
+                    } else if (!thumbnailPath) {
+                        thumbnailPath = `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`
+                    }
                 }
 
                 if (!thumbnailPath) {

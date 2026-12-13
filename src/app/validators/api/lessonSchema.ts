@@ -10,6 +10,7 @@ const videoSchema = z.object({
         .int({ message: 'Thời lượng phải là số nguyên (giây)' })
         .min(0, { message: 'Thời lượng video phải lớn hơn hoặc bằng 0' }),
     upload_id: z.uuidv4('upload id phải là uuidv4 hợp lệ').optional().nullable(),
+    thumbnail_url: z.string().url('Thumbnail URL không hợp lệ').optional().nullable(),
 })
 
 const codingSchema = z.object({
@@ -100,6 +101,14 @@ export const getAdminLessonDetailSchema = z.object({
     }),
 })
 
+export const getYoutubeMetadataSchema = z.object({
+    query: z.object({
+        url: z.string({ error: 'Vui lòng nhập link hoặc ID video YouTube' }).trim().min(1, {
+            message: 'Vui lòng nhập link hoặc ID video YouTube',
+        }),
+    }),
+})
+
 export const reorderLessonsSchema = z.object({
     params: z.object({
         course_id: z.uuidv7('course id phải là uuidv7 hợp lệ'),
@@ -151,6 +160,7 @@ export type UpdateLessonRequest = TypedRequest<
 >
 export type DeleteLessonRequest = TypedRequest<any, z.infer<typeof deleteLessonSchema>['params']>
 export type GetAdminLessonDetailRequest = TypedRequest<any, z.infer<typeof getAdminLessonDetailSchema>['params']>
+export type GetYoutubeMetadataRequest = TypedRequest<any, any, z.infer<typeof getYoutubeMetadataSchema>['query']>
 export type ReorderLessonsRequest = TypedRequest<
     z.infer<typeof reorderLessonsSchema>['body'],
     z.infer<typeof reorderLessonsSchema>['params']
