@@ -645,12 +645,10 @@ class CourseService {
                     {
                         model: Chapter,
                         as: 'chapters',
-                        order: [['order', 'ASC']],
                         include: [
                             {
                                 model: Lesson,
                                 as: 'lessons',
-                                order: [['order', 'ASC']],
                                 include: [
                                     {
                                         model: LessonVideo,
@@ -673,6 +671,12 @@ class CourseService {
                         model: User,
                         as: 'creator',
                     },
+                ],
+                order: [
+                    [{ model: Chapter, as: 'chapters' }, 'order', 'ASC'],
+                    [{ model: Chapter, as: 'chapters' }, 'created_at', 'ASC'],
+                    [{ model: Chapter, as: 'chapters' }, { model: Lesson, as: 'lessons' }, 'order', 'ASC'],
+                    [{ model: Chapter, as: 'chapters' }, { model: Lesson, as: 'lessons' }, 'created_at', 'ASC'],
                 ],
             })
 
