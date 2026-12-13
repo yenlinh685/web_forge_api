@@ -26,7 +26,13 @@ class S3Service {
             'image/webp': 'webp',
             'image/jpg': 'jpg',
             'image/gif': 'gif',
+            'video/mp4': 'mp4',
+            'video/webm': 'webm',
+            'video/ogg': 'ogv',
+            'video/quicktime': 'mov',
         }
+
+        const expiresIn = Number(process.env.S3_PRESIGNED_URL_EXP) || 900
 
         try {
             const promises = files.map(async ({ folder, content_type }) => {
@@ -40,19 +46,19 @@ class S3Service {
                         Key: key,
                         ContentType: content_type,
                     }),
-                    { expiresIn: Number(process.env.S3_PRESIGNED_URL_EXP) },
+                    { expiresIn },
                 )
 
                 const uploadId = crypto.randomUUID()
 
-                redisClient.set(
+                await redisClient.set(
                     `s3_upload_id:${uploadId}`,
                     {
                         user_id: currentUserId,
                         object_key: key,
                         folder,
                     },
-                    { EX: Number(process.env.S3_PRESIGNED_URL_EXP) },
+                    { EX: expiresIn },
                 )
 
                 return {
