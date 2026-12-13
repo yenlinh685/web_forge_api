@@ -324,7 +324,16 @@ class AuthServices {
                 throw new UnauthorizedError({ message: 'Token không hợp lệ hoặc đã hết hạn' })
             }
 
-            const payload = { sub: decoded.sub as string }
+            const user = await User.findByPk(decoded.sub as string)
+            if (!user || user.is_blocked || !user.is_active) {
+                await RefreshToken.destroy({ where: { refresh_token } })
+                throw new UnauthorizedError({ message: 'Tài khoản không hợp lệ hoặc đã bị khóa' })
+            }
+
+            const payload = {
+                sub: user.id,
+                role: user.getDataValue('role'),
+            }
 
             if (!decoded.exp) {
                 throw new UnauthorizedError({ message: 'Token không hợp lệ hoặc đã hết hạn' })
@@ -332,6 +341,10 @@ class AuthServices {
 
             // Giữ giá trị exp token cũ gắn vào token mới
             const exp = Math.floor((decoded.exp * 1000 - Date.now()) / 1000)
+            if (exp <= 0) {
+                await RefreshToken.destroy({ where: { refresh_token } })
+                throw new UnauthorizedError({ message: 'Refresh token đã hết hạn' })
+            }
 
             const newAccessToken = createToken({ payload }).token
             const newRefreshToken = createToken({ payload, expRefresh: exp }).refreshToken
