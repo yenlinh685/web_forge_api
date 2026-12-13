@@ -197,12 +197,13 @@ class LessonService {
     }) => {
         switch (data.type) {
             case 'VIDEO': {
-                const { video_path, duration, upload_id, video_provider, thumbnail_url } = data.detail
+                const { video_path, duration, upload_id, video_upload_id, video_provider, thumbnail_url } = data.detail
                 const isYoutube = video_provider === 'YOUTUBE'
-                const youtubeId = isYoutube ? extractYoutubeVideoId(video_path) : null
+                const trimmedVideoPath = video_path?.trim() || ''
+                const youtubeId = isYoutube ? extractYoutubeVideoId(trimmedVideoPath) : null
 
                 if (isYoutube && !youtubeId) {
-                    if (isYoutubePlaylistOnlyUrl(video_path)) {
+                    if (isYoutubePlaylistOnlyUrl(trimmedVideoPath)) {
                         throw new BadRequestError({
                             message:
                                 'Link Playlist YouTube không dùng cho 1 bài học đơn lẻ. Vui lòng copy link của video cụ thể (watch?v=...).',
@@ -235,10 +236,25 @@ class LessonService {
                     transaction,
                 })
 
+                let resolvedVideoPath = youtubeId || ''
+                if (!isYoutube) {
+                    if (video_upload_id) {
+                        resolvedVideoPath = await S3Service.verifyUploadId({
+                            uploadId: video_upload_id,
+                            currentUserId,
+                            folder: 'lessons',
+                        })
+                    } else if (existingVideo && existingVideo.getDataValue('video_provider') === 'UPLOAD') {
+                        resolvedVideoPath = existingVideo.getDataValue('video_path')
+                    } else {
+                        throw new BadRequestError({ message: 'Vui lòng tải lên tệp video' })
+                    }
+                }
+
                 const payload = {
                     thumbnail_path: thumbnailPath,
                     lesson_id: lessonId,
-                    video_path: isYoutube ? youtubeId! : video_path,
+                    video_path: resolvedVideoPath,
                     video_id: youtubeId,
                     duration,
                     video_provider,

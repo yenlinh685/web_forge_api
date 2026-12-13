@@ -2,16 +2,27 @@ import { z } from 'zod'
 
 import { TypedRequest } from '../types/request.type'
 
-const videoSchema = z.object({
-    video_path: z.string().trim().min(1, { message: 'Vui lòng nhập URL hoặc ID video' }),
-    video_provider: z.enum(['YOUTUBE', 'UPLOAD']),
-    duration: z.coerce
-        .number({ error: 'Thời lượng phải là số' })
-        .int({ message: 'Thời lượng phải là số nguyên (giây)' })
-        .min(0, { message: 'Thời lượng video phải lớn hơn hoặc bằng 0' }),
-    upload_id: z.uuidv4('upload id phải là uuidv4 hợp lệ').optional().nullable(),
-    thumbnail_url: z.string().url('Thumbnail URL không hợp lệ').optional().nullable(),
-})
+const videoSchema = z
+    .object({
+        video_path: z.string().trim().optional().nullable(),
+        video_provider: z.enum(['YOUTUBE', 'UPLOAD']),
+        duration: z.coerce
+            .number({ error: 'Thời lượng phải là số' })
+            .int({ message: 'Thời lượng phải là số nguyên (giây)' })
+            .min(0, { message: 'Thời lượng video phải lớn hơn hoặc bằng 0' }),
+        upload_id: z.uuidv4('upload id phải là uuidv4 hợp lệ').optional().nullable(),
+        video_upload_id: z.uuidv4('video upload id phải là uuidv4 hợp lệ').optional().nullable(),
+        thumbnail_url: z.string().url('Thumbnail URL không hợp lệ').optional().nullable(),
+    })
+    .superRefine((val, ctx) => {
+        if (val.video_provider === 'YOUTUBE' && !val.video_path?.trim()) {
+            ctx.addIssue({
+                code: 'custom',
+                path: ['video_path'],
+                message: 'Vui lòng nhập URL hoặc ID video YouTube',
+            })
+        }
+    })
 
 const codingSchema = z.object({
     test_cases: z
