@@ -10,12 +10,14 @@ import roadmapRoute from './roadmap'
 import s3Route from './s3'
 import searchRoute from './search'
 import statsRoute from './stats'
+import userRoute from './user'
 import errorHandler from '~/app/errors/errorHandler'
 
 const route = (app: Express) => {
     app.use('/api/auth', authRoute)
     app.use('/api/blogs', blogRoute)
     app.use('/api/me', meRoute)
+    app.use('/api/users', userRoute)
     app.use('/api/s3', s3Route)
     app.use('/api/courses', courseRoute)
     app.use('/api/roadmaps', roadmapRoute)
