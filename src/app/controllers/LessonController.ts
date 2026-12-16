@@ -2,10 +2,12 @@ import { NextFunction, Response } from 'express'
 
 import { UnauthorizedError } from '../errors/errors'
 import { responseData } from '../schemas/response'
+import AiTestCaseService from '../services/AiTestCaseService'
 import LessonService from '../services/LessonService'
 import {
     CreateLessonRequest,
     DeleteLessonRequest,
+    GenerateCodingTestCasesRequest,
     GetAdminLessonDetailRequest,
     GetLessonByIdRequest,
     GetYoutubeMetadataRequest,
@@ -45,6 +47,18 @@ class LessonController {
             const { url } = req.query
             const metadata = await LessonService.getYoutubeMetadata(url)
             res.json(responseData(metadata))
+        } catch (error) {
+            return next(error)
+        }
+    }
+
+    // [POST] /lessons/admin/generate-test-cases (SSE stream)
+    generateCodingTestCases = async (req: GenerateCodingTestCasesRequest, res: Response, next: NextFunction) => {
+        try {
+            await AiTestCaseService.streamCodingTestCases({
+                res,
+                payload: req.body,
+            })
         } catch (error) {
             return next(error)
         }

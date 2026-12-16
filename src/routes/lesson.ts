@@ -22,6 +22,7 @@ import {
 import {
     createLessonSchema,
     deleteLessonSchema,
+    generateCodingTestCasesSchema,
     getAdminLessonDetailSchema,
     getLessonByIdSchema,
     getYoutubeMetadataSchema,
@@ -33,6 +34,13 @@ import {
 const router = express.Router()
 
 router.post('/', verifyToken, VerifyAdmin, validate(createLessonSchema), LessonController.createLesson)
+router.post(
+    '/admin/generate-test-cases',
+    verifyToken,
+    VerifyAdmin,
+    validate(generateCodingTestCasesSchema),
+    LessonController.generateCodingTestCases,
+)
 router.get(
     '/admin/youtube-metadata',
     verifyToken,

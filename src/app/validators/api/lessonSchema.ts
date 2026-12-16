@@ -160,6 +160,33 @@ export const passLessonSchema = z.object({
     }),
 })
 
+export const generateCodingTestCasesSchema = z.object({
+    body: z.object({
+        title: z.string().trim().min(1, { message: 'Vui lòng nhập tiêu đề bài học' }).max(255),
+        content: z.string().trim().min(1, { message: 'Vui lòng nhập đề bài & hướng dẫn thực hành' }),
+        hints: z.string().optional().nullable(),
+        files: z
+            .array(
+                z.object({
+                    file_name: z.string().trim().min(1, { message: 'Tên file không được để trống' }),
+                    code: z.string().optional().default(''),
+                    read_only: z.boolean().optional().default(false),
+                }),
+            )
+            .min(1, { message: 'Phải có ít nhất 1 file code để AI phân tích cấu trúc' }),
+        existing_test_cases: z
+            .array(
+                z.object({
+                    name: z.string().optional().nullable(),
+                    assertion: z.string().optional().nullable(),
+                }),
+            )
+            .optional(),
+        mode: z.enum(['replace', 'append']).optional().default('replace'),
+        count: z.coerce.number().int().min(1).max(10).optional().default(5),
+    }),
+})
+
 export type CreateLessonRequest = TypedRequest<
     z.infer<typeof createLessonSchema>['body'],
     any,
@@ -182,3 +209,4 @@ export type SaveLessonCodeRequest = TypedRequest<
     z.infer<typeof saveLessonCodeSchema>['params']
 >
 export type PassLessonRequest = TypedRequest<any, z.infer<typeof passLessonSchema>['params']>
+export type GenerateCodingTestCasesRequest = TypedRequest<z.infer<typeof generateCodingTestCasesSchema>['body']>
